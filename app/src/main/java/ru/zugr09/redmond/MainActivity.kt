@@ -345,13 +345,12 @@ class MainActivity : Activity() {
     }
 
     private fun applyDarkCss() {
-        val js = if (darkWebMode) {
-            "(function(){let s=document.getElementById('oled-dark');if(!s){s=document.createElement('style');s.id='oled-dark';document.head.appendChild(s);}s.innerHTML='html{filter:invert(0.93) hue-rotate(180deg);background:#000!important}img,canvas,svg{filter:invert(1) hue-rotate(180deg)}';})();"
-        } else {
-            "document.getElementById('oled-dark')?.remove();"
-        }
+        val mobileLayoutCss = "main, section, [class*=\"grid\"], [style*=\"grid\"] { grid-template-columns: 1fr !important; flex-direction: column !important; max-width: 100% !important; } body { overflow-x: hidden !important; }"
+        val darkCss = if (darkWebMode) "html{filter:invert(0.93) hue-rotate(180deg);background:#000!important}img,canvas,svg{filter:invert(1) hue-rotate(180deg)}" else ""
+        val js = "(function(){let s=document.getElementById('oled-dark');if(!s){s=document.createElement('style');s.id='oled-dark';document.head.appendChild(s);}s.innerHTML='$mobileLayoutCss $darkCss';})();"
         webView.evaluateJavascript(js, null)
     }
+
 
     private fun injectAutoLoginAndReadName() {
         val savedPass = prefs.getString("saved_pass", "") ?: ""
