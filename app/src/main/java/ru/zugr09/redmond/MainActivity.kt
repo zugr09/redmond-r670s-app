@@ -6,24 +6,17 @@ import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
-import android.net.ConnectivityManager
-import android.net.LinkProperties
-import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsetsController
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
-import java.net.HttpURLConnection
-import java.net.Inet4Address
-import java.net.InetSocketAddress
-import java.net.Socket
-import java.net.URL
+import java.net.*
+import java.util.Collections
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -45,14 +38,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.insetsController?.setSystemBarsAppearance(
-                0,
-                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            )
-        }
+        try {
+            window.statusBarColor = Color.BLACK
+            window.navigationBarColor = Color.BLACK
+        } catch (_: Throwable) {}
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -117,11 +106,7 @@ class MainActivity : Activity() {
         }
 
         val frame = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
             setBackgroundColor(Color.BLACK)
         }
 
@@ -168,47 +153,52 @@ class MainActivity : Activity() {
 
         startDiscovery()
     }
-
     private fun startDiscovery() {
         overlayLayout.visibility = View.VISIBLE
         val savedIp = prefs.getString("saved_ip", null)
-        val executor = Executors.newFixedThreadPool(48)
+        val executor = Executors.newFixedThreadPool(32)
         val found = AtomicBoolean(false)
 
         Thread {
-            if (!savedIp.isNullOrBlank() && checkPortOpen(savedIp, 8765, 350)) {
-                found.set(true)
-                val name = fetchRobotName(savedIp)
-                runOnUiThread { onRobotFound(savedIp, name) }
-                executor.shutdownNow()
-                return@Thread
-            }
+            try {
+                if (!savedIp.isNullOrBlank() && checkPortOpen(savedIp, 8765, 350)) {
+                    found.set(true)
+                    val name = fetchRobotName(savedIp)
+                    runOnUiThread { onRobotFound(savedIp, name) }
+                    executor.shutdownNow()
+                    return@Thread
+                }
 
-            val subnet = detectLocalSubnet() ?: "10.10.0"
-            runOnUiThread {
-                overlayStatus.text = "Сканируем подсеть $subnet.x:8765..."
-            }
+                val subnet = detectLocalSubnet() ?: "10.10.0"
+                runOnUiThread { overlayStatus.text = "Сканируем подсеть $subnet.x:8765..." }
 
-            for (i in 1..254) {
-                val host = "$subnet.$i"
-                executor.submit {
-                    if (!found.get() && checkPortOpen(host, 8765, 280)) {
-                        if (found.compareAndSet(false, true)) {
-                            val name = fetchRobotName(host)
-                            runOnUiThread { onRobotFound(host, name) }
+                for (i in 1..254) {
+                    val host = "$subnet.$i"
+                    executor.submit {
+                        if (!found.get() && checkPortOpen(host, 8765, 280)) {
+                            if (found.compareAndSet(false, true)) {
+                                val name = fetchRobotName(host)
+                                runOnUiThread { onRobotFound(host, name) }
+                            }
                         }
                     }
                 }
-            }
 
-            Thread.sleep(2600)
-            if (!found.get()) {
+                Thread.sleep(2600)
+                if (!found.get()) {
+                    runOnUiThread {
+                        overlayStatus.text = "Пылесос не найден автоматически.\nУкажите IP вручную."
+                        showManualDialog()
+                    }
+                }
+            } catch (e: Throwable) {
                 runOnUiThread {
-                    overlayStatus.text = "Пылесос не найден автоматически.\nПроверьте Wi-Fi или укажите IP вручную."
+                    overlayStatus.text = "Ошибка поиска: ${e.message}"
                     showManualDialog()
                 }
+            } finally {
+                try { executor.shutdownNow() } catch (_: Throwable) {}
             }
-            executor.shutdownNow()
         }.start()
     }
 
@@ -218,7 +208,7 @@ class MainActivity : Activity() {
                 socket.connect(InetSocketAddress(ip, port), timeoutMs)
                 true
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             false
         }
     }
@@ -232,25 +222,26 @@ class MainActivity : Activity() {
             val match = Regex("<title>(.*?)</title>", RegexOption.IGNORE_CASE).find(html)
             val title = match?.groupValues?.get(1)?.trim()
             if (!title.isNullOrBlank() && title != "Zigma Free") title else "Redmond RV-R670S"
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             prefs.getString("robot_name", "Redmond RV-R670S") ?: "Redmond RV-R670S"
         }
     }
 
     private fun detectLocalSubnet(): String? {
         return try {
-            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            val network = cm.activeNetwork ?: return null
-            val props: LinkProperties = cm.getLinkProperties(network) ?: return null
-            for (linkAddr in props.linkAddresses) {
-                val addr = linkAddr.address
-                if (addr is Inet4Address && !addr.isLoopbackAddress) {
-                    val parts = addr.hostAddress?.split(".") ?: continue
-                    if (parts.size == 4) return "${parts[0]}.${parts[1]}.${parts[2]}"
+            val interfaces = Collections.list(NetworkInterface.getNetworkInterfaces())
+            for (intf in interfaces) {
+                if (!intf.isUp || intf.isLoopback) continue
+                for (addr in Collections.list(intf.inetAddresses)) {
+                    if (!addr.isLoopbackAddress && addr is Inet4Address) {
+                        val ip = addr.hostAddress ?: continue
+                        val parts = ip.split(".")
+                        if (parts.size == 4) return "${parts[0]}.${parts[1]}.${parts[2]}"
+                    }
                 }
             }
             null
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
     }
@@ -275,14 +266,12 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.parseColor("#0A0A0A"))
             setPadding(52, 40, 52, 24)
         }
-
         val info = TextView(this).apply {
             text = "Обнаружен агент по адресу $ip:8765.\nВведите пароль доступа:"
             setTextColor(Color.parseColor("#BDBDBD"))
             textSize = 14f
             setPadding(0, 0, 0, 28)
         }
-
         val passInput = EditText(this).apply {
             hint = "Пароль доступа"
             setHintTextColor(Color.parseColor("#666666"))
@@ -291,7 +280,6 @@ class MainActivity : Activity() {
             setPadding(32, 28, 32, 28)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-
         container.addView(info)
         container.addView(passInput)
 
@@ -301,15 +289,11 @@ class MainActivity : Activity() {
             .setCancelable(false)
             .setPositiveButton("Подключиться") { _, _ ->
                 val pwd = passInput.text.toString().trim()
-                if (pwd.isNotEmpty()) {
-                    prefs.edit().putString("saved_pass", pwd).apply()
-                }
+                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).apply()
                 overlayLayout.visibility = View.GONE
                 webView.loadUrl("http://$ip:8765/")
             }
-            .setNeutralButton("Указать IP") { _, _ ->
-                showManualDialog()
-            }
+            .setNeutralButton("Указать IP") { _, _ -> showManualDialog() }
             .show()
     }
 
@@ -319,7 +303,6 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.parseColor("#0A0A0A"))
             setPadding(52, 36, 52, 16)
         }
-
         val ipInput = EditText(this).apply {
             hint = "IP адрес (например 10.10.0.56)"
             setText(prefs.getString("saved_ip", "10.10.0.56"))
@@ -328,7 +311,6 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.parseColor("#161616"))
             setPadding(28, 24, 28, 24)
         }
-
         val passInput = EditText(this).apply {
             hint = "Пароль доступа"
             setText(prefs.getString("saved_pass", ""))
@@ -338,13 +320,8 @@ class MainActivity : Activity() {
             setPadding(28, 24, 28, 24)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-
-        val spacer = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(1, 24)
-        }
-
         container.addView(ipInput)
-        container.addView(spacer)
+        container.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, 24) })
         container.addView(passInput)
 
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -353,10 +330,7 @@ class MainActivity : Activity() {
             .setPositiveButton("Сохранить") { _, _ ->
                 val newIp = ipInput.text.toString().trim().removePrefix("http://").substringBefore(":")
                 val newPass = passInput.text.toString().trim()
-                prefs.edit()
-                    .putString("saved_ip", newIp)
-                    .putString("saved_pass", newPass)
-                    .apply()
+                prefs.edit().putString("saved_ip", newIp).putString("saved_pass", newPass).apply()
                 statusText.text = "$newIp:8765"
                 overlayLayout.visibility = View.GONE
                 webView.loadUrl("http://$newIp:8765/")
@@ -371,19 +345,9 @@ class MainActivity : Activity() {
 
     private fun applyDarkCss() {
         val js = if (darkWebMode) {
-            """
-            (function() {
-                let st = document.getElementById('oled-dark-style');
-                if (!st) {
-                    st = document.createElement('style');
-                    st.id = 'oled-dark-style';
-                    document.head.appendChild(st);
-                }
-                st.innerHTML = 'html { filter: invert(0.93) hue-rotate(180deg) contrast(1.05); background: #000 !important; } img, canvas, svg { filter: invert(1) hue-rotate(180deg); }';
-            })();
-            """.trimIndent()
+            "(function(){let s=document.getElementById('oled-dark');if(!s){s=document.createElement('style');s.id='oled-dark';document.head.appendChild(s);}s.innerHTML='html{filter:invert(0.93) hue-rotate(180deg);background:#000!important}img,canvas,svg{filter:invert(1) hue-rotate(180deg)}';})();"
         } else {
-            "document.getElementById('oled-dark-style')?.remove();"
+            "document.getElementById('oled-dark')?.remove();"
         }
         webView.evaluateJavascript(js, null)
     }
@@ -428,10 +392,7 @@ class MainActivity : Activity() {
     }
 
     override fun onBackPressed() {
-        if (webView.canGoBack()) {
-            webView.goBack()
-        } else {
-            super.onBackPressed()
-        }
+        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 }
+                    
