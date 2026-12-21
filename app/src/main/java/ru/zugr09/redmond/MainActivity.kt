@@ -180,17 +180,6 @@ class MainActivity : Activity() {
                     }
                 }
 
-                        executor.shutdownNow()
-                        return@Thread
-                    } else if (checkPortOpen(savedIp, 8765, 350)) {
-                        found.set(true)
-                        val name = fetchRobotName(savedIp)
-                        runOnUiThread { onRobotFound(savedIp, name) }
-                        executor.shutdownNow()
-                        return@Thread
-                    }
-                }
-
 
                 val subnet = detectLocalSubnet() ?: "10.10.0"
                 runOnUiThread { overlayStatus.text = "Сканируем подсеть $subnet.x:8765..." }
