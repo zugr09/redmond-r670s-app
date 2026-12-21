@@ -116,6 +116,8 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
             settings.cacheMode = WebSettings.LOAD_DEFAULT
+            android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+            android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
@@ -409,12 +411,12 @@ class MainActivity : Activity() {
 
 
     private fun applyDarkCss() {
-        val darkCss = if (darkWebMode) "html{filter:invert(0.93) hue-rotate(180deg);background:#000!important}img,canvas,svg{filter:invert(1) hue-rotate(180deg)}" else ""
+        val darkCss = if (darkWebMode) "html{filter:invert(0.93) hue-rotate(180deg)!important;background:#000!important}img,canvas,svg{filter:invert(1) hue-rotate(180deg)!important}" else ""
         val js = """
             (function(){
                 let s = document.getElementById('oled-dark');
-                if(!s){ s = document.createElement('style'); s.id = 'oled-dark'; document.head.appendChild(s); }
-                s.innerHTML = 'body,html{max-width:100vw!important;overflow-x:hidden!important} $darkCss';
+                if(!s){ s = document.createElement('style'); s.id = 'oled-dark'; (document.head || document.documentElement).appendChild(s); }
+                s.textContent = 'body,html{max-width:100vw!important;overflow-x:hidden!important} $darkCss';
                 const stackCards = () => {
                     document.querySelectorAll('div, section, main').forEach(el => {
                         if (el.closest('nav, footer, header') || el.querySelector('nav') || el.dataset.stacked) return;
@@ -437,7 +439,9 @@ class MainActivity : Activity() {
                     });
                 };
                 stackCards();
-                if (!window._cardObserver) {
+                setTimeout(stackCards, 800);
+                setTimeout(stackCards, 2000);
+                if (!window._cardObserver && document.body) {
                     window._cardObserver = new MutationObserver(() => stackCards());
                     window._cardObserver.observe(document.body, { childList: true, subtree: true });
                 }
@@ -489,5 +493,11 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
+
+    override fun onPause() {
+        super.onPause()
+        android.webkit.CookieManager.getInstance().flush()
+    }
 }
+
                     
