@@ -1,4 +1,4 @@
-name: Build OLED APK
+name: Build Release OLED APK
 on:
   push:
   workflow_dispatch:
@@ -16,10 +16,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
-      - name: Upload Redmond-R670S.apk
+      - name: Build Unsigned Release APK
+        run: gradle assembleRelease --no-daemon
+      - name: Sign Release APK
+        run: |
+          KEYSTORE=release.jks
+          keytool -genkeypair -v -keystore $KEYSTORE -alias redmond -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Redmond, OU=OLED, O=Home, L=Krasnoyarsk, S=KK, C=RU"
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | sort -V | tail -n 1)
+          $APKSIGNER sign --ks $KEYSTORE --ks-pass pass:123456 --key-pass pass:123456 --out Redmond-RV-R670S-OLED.apk app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Upload Redmond-RV-R670S-OLED.apk
         uses: actions/upload-artifact@v4
         with:
-          name: Redmond-R670S-OLED-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Redmond-RV-R670S-OLED-APK
+          path: Redmond-RV-R670S-OLED.apk
