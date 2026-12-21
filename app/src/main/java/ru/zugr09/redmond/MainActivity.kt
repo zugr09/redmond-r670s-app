@@ -328,15 +328,16 @@ class MainActivity : Activity() {
 
         titleText.text = finalName
         statusText.text = "$ip:8765"
-        overlayLayout.visibility = View.GONE
-        webView.loadUrl("http://$ip:8765/")
 
         val savedPass = prefs.getString("saved_pass", "") ?: ""
         if (savedPass.isBlank()) {
+            overlayLayout.visibility = View.GONE
             showPasswordPrompt(ip, finalName)
+        } else {
+            overlayLayout.visibility = View.GONE
+            webView.loadUrl("http://$ip:8765/")
         }
     }
-
     private fun showPasswordPrompt(ip: String, robotName: String) {
         val passInput = EditText(this).apply {
             hint = "Введите пароль от панели пылесоса"
@@ -466,17 +467,38 @@ class MainActivity : Activity() {
             else -> "http://$clean:8765/"
         }
     }
-
     private fun applyDarkCss() {
-        val darkCss = if (darkWebMode) "html{filter:invert(0.93) hue-rotate(180deg)!important;background:#000!important}img,canvas,svg{filter:invert(1) hue-rotate(180deg)!important}" else ""
+        val isDark = if (darkWebMode) "1" else "0"
         val js = """
             (function(){
-                let s = document.getElementById('oled-dark');
-                if(!s){ s = document.createElement('style'); s.id = 'oled-dark'; (document.head || document.documentElement).appendChild(s); }
-                s.textContent = 'body,html{max-width:100vw!important;overflow-x:hidden!important} $darkCss';
+                const isDark = '$isDark' === '1';
+                const html = document.documentElement;
+                const body = document.body;
+                if (html) {
+                    html.style.setProperty('max-width', '100vw', 'important');
+                    html.style.setProperty('overflow-x', 'hidden', 'important');
+                    if (isDark) {
+                        html.style.setProperty('filter', 'invert(0.93) hue-rotate(180deg)', 'important');
+                        html.style.setProperty('background-color', '#000000', 'important');
+                    } else {
+                        html.style.removeProperty('filter');
+                        html.style.removeProperty('background-color');
+                    }
+                }
+                if (body) {
+                    body.style.setProperty('max-width', '100vw', 'important');
+                    body.style.setProperty('overflow-x', 'hidden', 'important');
+                }
+                document.querySelectorAll('img, canvas, svg').forEach(media => {
+                    if (isDark) {
+                        media.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
+                    } else {
+                        media.style.removeProperty('filter');
+                    }
+                });
                 const stackCards = () => {
-                    document.querySelectorAll('div, section, main').forEach(el => {
-                        if (el.closest('nav, footer, header') || el.querySelector('nav') || el.dataset.stacked) return;
+                    document.querySelectorAll('main div, main section').forEach(el => {
+                        if (el.closest('nav, footer, header, dialog, aside') || el.dataset.stacked) return;
                         if (el.children.length >= 2) {
                             const r0 = el.children[0].getBoundingClientRect();
                             const r1 = el.children[1].getBoundingClientRect();
@@ -495,12 +517,8 @@ class MainActivity : Activity() {
                     });
                 };
                 stackCards();
-                setTimeout(stackCards, 700);
-                setTimeout(stackCards, 1800);
-                if (!window._cardObserver && document.body) {
-                    window._cardObserver = new MutationObserver(() => stackCards());
-                    window._cardObserver.observe(document.body, { childList: true, subtree: true });
-                }
+                setTimeout(stackCards, 600);
+                setTimeout(stackCards, 1600);
             })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
@@ -512,24 +530,30 @@ class MainActivity : Activity() {
         val js = """
             (function(){
                 const pass = '$escapedPass';
-                let attempts = 0;
-                const loginTimer = setInterval(() => {
-                    attempts++;
-                    const pwdInput = document.querySelector('input[type="password"]');
-                    if (pwdInput && pass.length > 0 && !pwdInput.dataset.autoFilled) {
-                        pwdInput.dataset.autoFilled = '1';
-                        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                        setter.call(pwdInput, pass);
-                        pwdInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        pwdInput.dispatchEvent(new Event('change', { bubbles: true }));
-                        setTimeout(() => {
-                            const btn = document.querySelector('button[type="submit"], button, input[type="submit"]');
-                            if (btn) btn.click();
-                        }, 250);
-                        clearInterval(loginTimer);
+                const tryAutoLogin = () => {
+                    const dialog = document.getElementById('access-dialog');
+                    const pwdInput = document.getElementById('access-key') || document.querySelector('input[type="password"]');
+                    const form = document.getElementById('access-form');
+                    if (pwdInput && pass.length > 0 && (!dialog || dialog.hasAttribute('open'))) {
+                        if (pwdInput.value !== pass) {
+                            pwdInput.value = pass;
+                            pwdInput.dispatchEvent(new Event('input', { bubbles: true }));
+                            pwdInput.dispatchEvent(new Event('change', { bubbles: true }));
+                            setTimeout(() => {
+                                if (form && typeof form.requestSubmit === 'function') {
+                                    form.requestSubmit();
+                                } else {
+                                    const btn = (form || dialog || document).querySelector('button[type="submit"], button');
+                                    if (btn) btn.click();
+                                }
+                            }, 150);
+                        }
                     }
-                    if (attempts > 20) clearInterval(loginTimer);
-                }, 400);
+                };
+                tryAutoLogin();
+                if (!window._accessWatcher) {
+                    window._accessWatcher = setInterval(tryAutoLogin, 500);
+                }
                 return document.title || '';
             })();
         """.trimIndent()
