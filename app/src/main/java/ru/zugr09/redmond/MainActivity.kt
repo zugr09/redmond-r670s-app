@@ -301,7 +301,7 @@ class MainActivity : Activity() {
             .setCancelable(false)
             .setPositiveButton("Подключиться") { _, _ ->
                 val pwd = passInput.text.toString().trim()
-                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).apply()
+                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).commit()
                 overlayLayout.visibility = View.GONE
                 webView.loadUrl("http://$ip:8765/")
             }
@@ -367,8 +367,8 @@ class MainActivity : Activity() {
             layoutParams = lp
             setOnClickListener {
                 val pwd = passInput.text.toString().trim()
-                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).apply()
-                prefs.edit().remove("saved_ip").apply()
+                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).commit()
+                prefs.edit().remove("saved_ip").commit()
                 dialog?.dismiss()
                 startDiscovery()
             }
@@ -386,7 +386,7 @@ class MainActivity : Activity() {
             .setPositiveButton("Сохранить") { _, _ ->
                 val rawAddr = ipInput.text.toString().trim().trimEnd('/')
                 val newPass = passInput.text.toString().trim()
-                prefs.edit().putString("saved_ip", rawAddr).putString("saved_pass", newPass).apply()
+                prefs.edit().putString("saved_ip", rawAddr).putString("saved_pass", newPass).commit()
                 statusText.text = rawAddr.removePrefix("https://").removePrefix("http://")
                 titleText.text = prefs.getString("robot_name", "Redmond RV-R670S")
                 overlayLayout.visibility = View.GONE
@@ -417,26 +417,30 @@ class MainActivity : Activity() {
                 s.innerHTML = 'body,html{max-width:100vw!important;overflow-x:hidden!important} $darkCss';
                 const stackCards = () => {
                     document.querySelectorAll('div, section, main').forEach(el => {
-                        if (el.closest('nav, footer, header') || el.querySelector('nav')) return;
+                        if (el.closest('nav, footer, header') || el.querySelector('nav') || el.dataset.stacked) return;
                         const cs = window.getComputedStyle(el);
                         if ((cs.display === 'grid' || (cs.display === 'flex' && cs.flexDirection === 'row')) && el.children.length >= 2) {
-                            const firstRect = el.children[0].getBoundingClientRect();
-                            const secondRect = el.children[1].getBoundingClientRect();
-                            if (firstRect.width > 100 && secondRect.width > 100 && Math.abs(firstRect.top - secondRect.top) < 30) {
+                            const r0 = el.children[0].getBoundingClientRect();
+                            const r1 = el.children[1].getBoundingClientRect();
+                            if (r0.width > 90 && r1.width > 90 && Math.abs(r0.top - r1.top) < 35) {
+                                el.dataset.stacked = '1';
                                 el.style.setProperty('display', 'flex', 'important');
                                 el.style.setProperty('flex-direction', 'column', 'important');
                                 el.style.setProperty('gap', '14px', 'important');
                                 Array.from(el.children).forEach(c => {
                                     c.style.setProperty('width', '100%', 'important');
                                     c.style.setProperty('max-width', '100%', 'important');
+                                    c.style.setProperty('flex', 'none', 'important');
                                 });
                             }
                         }
                     });
                 };
                 stackCards();
-                setTimeout(stackCards, 600);
-                setTimeout(stackCards, 1800);
+                if (!window._cardObserver) {
+                    window._cardObserver = new MutationObserver(() => stackCards());
+                    window._cardObserver.observe(document.body, { childList: true, subtree: true });
+                }
             })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
