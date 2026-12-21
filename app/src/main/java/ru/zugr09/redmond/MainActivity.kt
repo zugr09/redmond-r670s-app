@@ -277,3 +277,161 @@ class MainActivity : Activity() {
         }
 
         val info = TextView(this).apply {
+            text = "Обнаружен агент по адресу $ip:8765.\nВведите пароль доступа:"
+            setTextColor(Color.parseColor("#BDBDBD"))
+            textSize = 14f
+            setPadding(0, 0, 0, 28)
+        }
+
+        val passInput = EditText(this).apply {
+            hint = "Пароль доступа"
+            setHintTextColor(Color.parseColor("#666666"))
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#161616"))
+            setPadding(32, 28, 32, 28)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+
+        container.addView(info)
+        container.addView(passInput)
+
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Найден: $robotName")
+            .setView(container)
+            .setCancelable(false)
+            .setPositiveButton("Подключиться") { _, _ ->
+                val pwd = passInput.text.toString().trim()
+                if (pwd.isNotEmpty()) {
+                    prefs.edit().putString("saved_pass", pwd).apply()
+                }
+                overlayLayout.visibility = View.GONE
+                webView.loadUrl("http://$ip:8765/")
+            }
+            .setNeutralButton("Указать IP") { _, _ ->
+                showManualDialog()
+            }
+            .show()
+    }
+
+    private fun showManualDialog() {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0A0A0A"))
+            setPadding(52, 36, 52, 16)
+        }
+
+        val ipInput = EditText(this).apply {
+            hint = "IP адрес (например 10.10.0.56)"
+            setText(prefs.getString("saved_ip", "10.10.0.56"))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+            setBackgroundColor(Color.parseColor("#161616"))
+            setPadding(28, 24, 28, 24)
+        }
+
+        val passInput = EditText(this).apply {
+            hint = "Пароль доступа"
+            setText(prefs.getString("saved_pass", ""))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+            setBackgroundColor(Color.parseColor("#161616"))
+            setPadding(28, 24, 28, 24)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+
+        val spacer = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(1, 24)
+        }
+
+        container.addView(ipInput)
+        container.addView(spacer)
+        container.addView(passInput)
+
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Настройки подключения")
+            .setView(container)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val newIp = ipInput.text.toString().trim().removePrefix("http://").substringBefore(":")
+                val newPass = passInput.text.toString().trim()
+                prefs.edit()
+                    .putString("saved_ip", newIp)
+                    .putString("saved_pass", newPass)
+                    .apply()
+                statusText.text = "$newIp:8765"
+                overlayLayout.visibility = View.GONE
+                webView.loadUrl("http://$newIp:8765/")
+            }
+            .setNeutralButton("Автопоиск") { _, _ ->
+                prefs.edit().remove("saved_ip").apply()
+                startDiscovery()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun applyDarkCss() {
+        val js = if (darkWebMode) {
+            """
+            (function() {
+                let st = document.getElementById('oled-dark-style');
+                if (!st) {
+                    st = document.createElement('style');
+                    st.id = 'oled-dark-style';
+                    document.head.appendChild(st);
+                }
+                st.innerHTML = 'html { filter: invert(0.93) hue-rotate(180deg) contrast(1.05); background: #000 !important; } img, canvas, svg { filter: invert(1) hue-rotate(180deg); }';
+            })();
+            """.trimIndent()
+        } else {
+            "document.getElementById('oled-dark-style')?.remove();"
+        }
+        webView.evaluateJavascript(js, null)
+    }
+
+    private fun injectAutoLoginAndReadName() {
+        val savedPass = prefs.getString("saved_pass", "") ?: ""
+        val escapedPass = savedPass.replace("'", "")
+        val js = """
+            (function() {
+                const pwd = '$escapedPass';
+                let attempts = 0;
+                const timer = setInterval(() => {
+                    attempts++;
+                    const input = document.querySelector('input[type="password"]');
+                    if (input && pwd.length > 0) {
+                        const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+                        nativeSetter.call(input, pwd);
+                        input.dispatchEvent(new Event('input', { bubbles: true }));
+                        const btns = Array.from(document.querySelectorAll('button'));
+                        const connectBtn = btns.find(b => b.innerText && (b.innerText.includes('Подключиться') || b.innerText.includes('Connect')));
+                        if (connectBtn) connectBtn.click();
+                    }
+                    const h1 = document.querySelector('h1');
+                    if (h1 && h1.innerText && h1.innerText.trim().length > 2 && !h1.innerText.includes('Робот-пылесос')) {
+                        window._detectedRobotName = h1.innerText.trim();
+                    }
+                    if (attempts > 15) clearInterval(timer);
+                }, 400);
+            })();
+        """.trimIndent()
+        webView.evaluateJavascript(js) {
+            webView.postDelayed({
+                webView.evaluateJavascript("window._detectedRobotName || ''") { res ->
+                    val clean = res?.trim('"')?.trim() ?: ""
+                    if (clean.isNotEmpty() && clean != "null") {
+                        titleText.text = clean
+                        prefs.edit().putString("robot_name", clean).apply()
+                    }
+                }
+            }, 2500)
+        }
+    }
+
+    override fun onBackPressed() {
+        if (webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
+    }
+}
