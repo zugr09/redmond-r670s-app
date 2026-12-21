@@ -61,7 +61,7 @@ class MainActivity : Activity() {
         }
 
         titleText = TextView(this).apply {
-            text = prefs.getString("robot_name", "Поиск пылесоса...")
+            text = prefs.getString("robot_name", "Redmond RV-R670S")
             setTextColor(Color.parseColor("#E8EAED"))
             textSize = 18f
             typeface = Typeface.DEFAULT_BOLD
@@ -332,6 +332,7 @@ class MainActivity : Activity() {
                 val newPass = passInput.text.toString().trim()
                 prefs.edit().putString("saved_ip", newIp).putString("saved_pass", newPass).apply()
                 statusText.text = "$newIp:8765"
+                titleText.text = prefs.getString("robot_name", "Redmond RV-R670S")
                 overlayLayout.visibility = View.GONE
                 webView.loadUrl("http://$newIp:8765/")
             }
