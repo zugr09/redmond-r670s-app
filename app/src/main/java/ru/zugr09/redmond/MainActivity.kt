@@ -161,13 +161,36 @@ class MainActivity : Activity() {
 
         Thread {
             try {
-                if (!savedIp.isNullOrBlank() && checkPortOpen(savedIp, 8765, 350)) {
-                    found.set(true)
-                    val name = fetchRobotName(savedIp)
-                    runOnUiThread { onRobotFound(savedIp, name) }
-                    executor.shutdownNow()
-                    return@Thread
+                if (!savedIp.isNullOrBlank()) {
+                    if (savedIp.any { it.isLetter() }) {
+                        found.set(true)
+                        runOnUiThread {
+                            statusText.text = savedIp.removePrefix("https://").removePrefix("http://")
+                            overlayLayout.visibility = View.GONE
+                            webView.loadUrl(buildTargetUrl(savedIp))
+                        }
+                        executor.shutdownNow()
+                        return@Thread
+                    } else if (checkPortOpen(savedIp, 8765, 350)) {
+                        found.set(true)
+                        val name = fetchRobotName(savedIp)
+                        runOnUiThread { onRobotFound(savedIp, name) }
+                        executor.shutdownNow()
+                        return@Thread
+                    }
                 }
+
+                        executor.shutdownNow()
+                        return@Thread
+                    } else if (checkPortOpen(savedIp, 8765, 350)) {
+                        found.set(true)
+                        val name = fetchRobotName(savedIp)
+                        runOnUiThread { onRobotFound(savedIp, name) }
+                        executor.shutdownNow()
+                        return@Thread
+                    }
+                }
+
 
                 val subnet = detectLocalSubnet() ?: "10.10.0"
                 runOnUiThread { overlayStatus.text = "Сканируем подсеть $subnet.x:8765..." }
@@ -298,51 +321,103 @@ class MainActivity : Activity() {
     }
 
     private fun showManualDialog() {
+        var dialog: AlertDialog? = null
+
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0A0A0A"))
-            setPadding(52, 36, 52, 16)
+            setPadding(52, 36, 52, 24)
         }
+
+        val addrLabel = TextView(this).apply {
+            text = "Введите IP-адрес или домен:"
+            setTextColor(Color.parseColor("#9AA0A6"))
+            textSize = 12f
+            setPadding(0, 0, 0, 12)
+        }
+
         val ipInput = EditText(this).apply {
-            hint = "IP адрес (например 10.10.0.56)"
-            setText(prefs.getString("saved_ip", "10.10.0.56"))
+            hint = "192.168.1.50 или robot.domain.ru"
+            setText(prefs.getString("saved_ip", ""))
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
+            setHintTextColor(Color.parseColor("#666666"))
             setBackgroundColor(Color.parseColor("#161616"))
             setPadding(28, 24, 28, 24)
         }
+
+        val passLabel = TextView(this).apply {
+            text = "Пароль доступа:"
+            setTextColor(Color.parseColor("#9AA0A6"))
+            textSize = 12f
+            setPadding(0, 24, 0, 12)
+        }
+
         val passInput = EditText(this).apply {
-            hint = "Пароль доступа"
+            hint = "Пароль от веб-панели"
             setText(prefs.getString("saved_pass", ""))
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
+            setHintTextColor(Color.parseColor("#666666"))
             setBackgroundColor(Color.parseColor("#161616"))
             setPadding(28, 24, 28, 24)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-        container.addView(ipInput)
-        container.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, 24) })
-        container.addView(passInput)
 
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("Настройки подключения")
-            .setView(container)
-            .setPositiveButton("Сохранить") { _, _ ->
-                val newIp = ipInput.text.toString().trim().removePrefix("http://").substringBefore(":")
-                val newPass = passInput.text.toString().trim()
-                prefs.edit().putString("saved_ip", newIp).putString("saved_pass", newPass).apply()
-                statusText.text = "$newIp:8765"
-                titleText.text = prefs.getString("robot_name", "Redmond RV-R670S")
-                overlayLayout.visibility = View.GONE
-                webView.loadUrl("http://$newIp:8765/")
-            }
-            .setNeutralButton("Автопоиск") { _, _ ->
+        val localScanBtn = TextView(this).apply {
+            text = "🔍 Локальный поиск"
+            setTextColor(Color.parseColor("#4CAF50"))
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#142416"))
+            setPadding(28, 26, 28, 26)
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            lp.topMargin = 32
+            layoutParams = lp
+            setOnClickListener {
+                val pwd = passInput.text.toString().trim()
+                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).apply()
                 prefs.edit().remove("saved_ip").apply()
+                dialog?.dismiss()
                 startDiscovery()
             }
+        }
+
+        container.addView(addrLabel)
+        container.addView(ipInput)
+        container.addView(passLabel)
+        container.addView(passInput)
+        container.addView(localScanBtn)
+
+        dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Подключение к роботу")
+            .setView(container)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val rawAddr = ipInput.text.toString().trim().trimEnd('/')
+                val newPass = passInput.text.toString().trim()
+                prefs.edit().putString("saved_ip", rawAddr).putString("saved_pass", newPass).apply()
+                statusText.text = rawAddr.removePrefix("https://").removePrefix("http://")
+                titleText.text = prefs.getString("robot_name", "Redmond RV-R670S")
+                overlayLayout.visibility = View.GONE
+                webView.loadUrl(buildTargetUrl(rawAddr))
+            }
             .setNegativeButton("Отмена", null)
-            .show()
+            .create()
+
+        dialog.show()
     }
+
+    private fun buildTargetUrl(addr: String): String {
+        val clean = addr.trim().trimEnd('/')
+        return when {
+            clean.startsWith("http://") || clean.startsWith("https://") -> "$clean/"
+            clean.any { it.isLetter() } -> "https://$clean/"
+            else -> "http://$clean:8765/"
+        }
+    }
+
 
     private fun applyDarkCss() {
         val mobileLayoutCss = "main, section, [class*=\"grid\"], [style*=\"grid\"] { grid-template-columns: 1fr !important; flex-direction: column !important; max-width: 100% !important; } body { overflow-x: hidden !important; }"
