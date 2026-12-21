@@ -409,7 +409,7 @@ class MainActivity : Activity() {
 
 
     private fun applyDarkCss() {
-        val mobileLayoutCss = "main, section, [class*=\"grid\"], [style*=\"grid\"] { grid-template-columns: 1fr !important; flex-direction: column !important; max-width: 100% !important; } body { overflow-x: hidden !important; }"
+        val mobileLayoutCss = "body, html { max-width: 100vw !important; overflow-x: hidden !important; } div[style*=\"grid\"], div[class*=\"grid\"], div[class*=\"row\"], div[class*=\"cols\"], div[class*=\"columns\"], div[class*=\"split\"], main > div, #app > div > div { display: flex !important; flex-direction: column !important; grid-template-columns: 1fr !important; width: 100% !important; max-width: 100% !important; } nav, nav *, footer, footer *, [class*=\"tab\"], [class*=\"nav\"], [class*=\"menu\"] { flex-direction: row !important; flex-wrap: wrap !important; width: auto !important; }"
         val darkCss = if (darkWebMode) "html{filter:invert(0.93) hue-rotate(180deg);background:#000!important}img,canvas,svg{filter:invert(1) hue-rotate(180deg)}" else ""
         val js = "(function(){let s=document.getElementById('oled-dark');if(!s){s=document.createElement('style');s.id='oled-dark';document.head.appendChild(s);}s.innerHTML='$mobileLayoutCss $darkCss';})();"
         webView.evaluateJavascript(js, null)
