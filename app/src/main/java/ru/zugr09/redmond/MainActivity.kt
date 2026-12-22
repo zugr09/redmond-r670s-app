@@ -472,6 +472,7 @@ class MainActivity : Activity() {
         val js = """
             (function(){
                 const isDark = '$isDark' === '1';
+                window._zigmaDark = isDark;
                 const html = document.documentElement;
                 const body = document.body;
                 if (html) {
@@ -488,6 +489,11 @@ class MainActivity : Activity() {
                 if (body) {
                     body.style.setProperty('max-width', '100vw', 'important');
                     body.style.setProperty('overflow-x', 'hidden', 'important');
+                    if (isDark) {
+                        body.style.setProperty('background-color', '#000000', 'important');
+                    } else {
+                        body.style.removeProperty('background-color');
+                    }
                 }
                 document.querySelectorAll('img, canvas, svg').forEach(media => {
                     if (isDark) {
@@ -496,17 +502,68 @@ class MainActivity : Activity() {
                         media.style.removeProperty('filter');
                     }
                 });
-                const stackCards = () => {
+
+                const applyMobileLayout = () => {
+                    const firstStat = document.querySelector('.stat');
+                    if (firstStat && firstStat.parentElement) {
+                        const statsGrid = firstStat.parentElement;
+                        statsGrid.style.setProperty('display', 'grid', 'important');
+                        statsGrid.style.setProperty('grid-template-columns', 'repeat(2, minmax(0, 1fr))', 'important');
+                        statsGrid.style.setProperty('gap', '8px', 'important');
+                    }
+
+                    const layout = document.querySelector('.control-layout');
+                    if (layout) {
+                        layout.style.setProperty('display', 'flex', 'important');
+                        layout.style.setProperty('flex-direction', 'column', 'important');
+                        layout.style.setProperty('gap', '12px', 'important');
+
+                        const rightCol = layout.querySelector('aside.right-column, .right-column');
+                        if (rightCol) {
+                            rightCol.style.setProperty('display', 'contents', 'important');
+                        }
+
+                        const robotCard = layout.querySelector('.robot-card');
+                        if (robotCard) {
+                            robotCard.style.setProperty('order', '1', 'important');
+                            robotCard.style.setProperty('width', '100%', 'important');
+                            robotCard.style.setProperty('max-width', '100%', 'important');
+                            robotCard.style.setProperty('box-sizing', 'border-box', 'important');
+                        }
+
+                        const mapPanel = layout.querySelector('.map-panel');
+                        if (mapPanel) {
+                            mapPanel.style.setProperty('order', '2', 'important');
+                            mapPanel.style.setProperty('width', '100%', 'important');
+                            mapPanel.style.setProperty('max-width', '100%', 'important');
+                            mapPanel.style.setProperty('box-sizing', 'border-box', 'important');
+                        }
+
+                        const nextRoutine = layout.querySelector('.next-routine');
+                        if (nextRoutine) {
+                            nextRoutine.style.setProperty('order', '3', 'important');
+                            nextRoutine.style.setProperty('width', '100%', 'important');
+                            nextRoutine.style.setProperty('max-width', '100%', 'important');
+                            nextRoutine.style.setProperty('box-sizing', 'border-box', 'important');
+                        }
+
+                        const localNote = layout.querySelector('.local-note');
+                        if (localNote) {
+                            localNote.style.setProperty('order', '4', 'important');
+                            localNote.style.setProperty('width', '100%', 'important');
+                            localNote.style.setProperty('box-sizing', 'border-box', 'important');
+                        }
+                    }
+
                     document.querySelectorAll('main div, main section').forEach(el => {
-                        if (el.closest('nav, footer, header, dialog, aside') || el.dataset.stacked) return;
-                        if (el.children.length >= 2) {
+                        if (el.closest('nav, footer, header, dialog, aside, .control-layout') || el.classList.contains('control-layout')) return;
+                        if (el.children.length >= 2 && el.children.length <= 4) {
                             const r0 = el.children[0].getBoundingClientRect();
                             const r1 = el.children[1].getBoundingClientRect();
                             if (r0.width > 90 && r1.width > 90 && Math.abs(r0.top - r1.top) < 35) {
-                                el.dataset.stacked = '1';
                                 el.style.setProperty('display', 'flex', 'important');
                                 el.style.setProperty('flex-direction', 'column', 'important');
-                                el.style.setProperty('gap', '14px', 'important');
+                                el.style.setProperty('gap', '12px', 'important');
                                 Array.from(el.children).forEach(c => {
                                     c.style.setProperty('width', '100%', 'important');
                                     c.style.setProperty('max-width', '100%', 'important');
@@ -516,9 +573,9 @@ class MainActivity : Activity() {
                         }
                     });
                 };
-                stackCards();
-                setTimeout(stackCards, 600);
-                setTimeout(stackCards, 1600);
+
+                window._applyMobileLayout = applyMobileLayout;
+                applyMobileLayout();
             })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
@@ -527,9 +584,49 @@ class MainActivity : Activity() {
     private fun injectAutoLoginAndReadName() {
         val savedPass = prefs.getString("saved_pass", "") ?: ""
         val escapedPass = savedPass.replace("\\", "\\\\").replace("'", "\\'")
+        val isDark = if (darkWebMode) "1" else "0"
         val js = """
             (function(){
                 const pass = '$escapedPass';
+                if (typeof window._zigmaDark === 'undefined') {
+                    window._zigmaDark = '$isDark' === '1';
+                }
+
+                const syncThemeAndLayout = () => {
+                    const html = document.documentElement;
+                    const body = document.body;
+                    if (html) {
+                        html.style.setProperty('max-width', '100vw', 'important');
+                        html.style.setProperty('overflow-x', 'hidden', 'important');
+                        if (window._zigmaDark) {
+                            html.style.setProperty('filter', 'invert(0.93) hue-rotate(180deg)', 'important');
+                            html.style.setProperty('background-color', '#000000', 'important');
+                        } else {
+                            html.style.removeProperty('filter');
+                            html.style.removeProperty('background-color');
+                        }
+                    }
+                    if (body) {
+                        body.style.setProperty('max-width', '100vw', 'important');
+                        body.style.setProperty('overflow-x', 'hidden', 'important');
+                        if (window._zigmaDark) {
+                            body.style.setProperty('background-color', '#000000', 'important');
+                        } else {
+                            body.style.removeProperty('background-color');
+                        }
+                    }
+                    document.querySelectorAll('img, canvas, svg').forEach(media => {
+                        if (window._zigmaDark) {
+                            media.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
+                        } else {
+                            media.style.removeProperty('filter');
+                        }
+                    });
+                    if (typeof window._applyMobileLayout === 'function') {
+                        window._applyMobileLayout();
+                    }
+                };
+
                 const tryAutoLogin = () => {
                     const dialog = document.getElementById('access-dialog');
                     const pwdInput = document.getElementById('access-key') || document.querySelector('input[type="password"]');
@@ -547,15 +644,17 @@ class MainActivity : Activity() {
                                     if (btn) btn.click();
                                 }
                             }, 150);
-                        }
+                         }
                     }
+                    syncThemeAndLayout();
                 };
+
                 tryAutoLogin();
                 if (!window._accessWatcher) {
                     window._accessWatcher = setInterval(tryAutoLogin, 500);
                 }
                 return document.title || '';
-            })();
+            })();                           
         """.trimIndent()
 
         webView.evaluateJavascript(js) { rawTitle ->
