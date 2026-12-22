@@ -26,4 +26,5 @@
 <img width="664" height="1440" alt="image" src="https://github.com/user-attachments/assets/4710a572-e812-4c40-897d-55037c114d0b" />
 <img width="647" height="1440" alt="image" src="https://github.com/user-attachments/assets/8a99e890-6731-40fc-981e-b81d682f74f5" />
 </details>
+
 *Сделано для сообщества владельцев роботов на прошивке [Zigma Free](https://github.com/bultza/zigma-spark-980-free).*
