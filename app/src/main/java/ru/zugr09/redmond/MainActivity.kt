@@ -620,32 +620,31 @@ class MainActivity : Activity() {
                 const body = document.body;
                 if (html) {
                     html.style.setProperty('max-width', '100vw', 'important');
-                    html.style.setProperty('overflow-x', 'hidden', 'important');
+                    html.style.setProperty('overflow-x', 'clip', 'important');
                     html.style.removeProperty('filter');
                     html.style.setProperty('background-color', isDark ? '#000000' : '#ffffff', 'important');
-                    html.style.setProperty('min-height', '100vh', 'important');
                 }
                 if (body) {
                     body.style.setProperty('max-width', '100vw', 'important');
-                    body.style.setProperty('overflow-x', 'hidden', 'important');
+                    body.style.removeProperty('overflow-x');
                     body.style.setProperty('margin', '0', 'important');
-                    body.style.removeProperty('min-height');
-                    if (isDark) {
-                        body.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
-                        body.style.setProperty('background-color', '#ffffff', 'important');
-                    } else {
-                        body.style.removeProperty('filter');
-                        body.style.setProperty('background-color', '#ffffff', 'important');
-                    }
+                    body.style.removeProperty('filter');
+                    body.style.setProperty('background-color', isDark ? '#000000' : '#ffffff', 'important');
                 }
-                document.querySelectorAll('img, canvas, svg').forEach(media => {
+                document.querySelectorAll('main, header, dialog').forEach(box => {
                     if (isDark) {
+                        box.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
+                    } else {
+                        box.style.removeProperty('filter');
+                    }
+                });
+                document.querySelectorAll('img, canvas, svg').forEach(media => {
+                    if (isDark && media.closest('main, header, dialog, nav, footer')) {
                         media.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
                     } else {
                         media.style.removeProperty('filter');
                     }
                 });
-
 
                 const applyMobileLayout = () => {
                     const firstStat = document.querySelector('.stat');
@@ -698,24 +697,6 @@ class MainActivity : Activity() {
                             localNote.style.setProperty('box-sizing', 'border-box', 'important');
                         }
                     }
-
-                    document.querySelectorAll('main div, main section').forEach(el => {
-                        if (el.closest('nav, footer, header, dialog, aside, .control-layout') || el.classList.contains('control-layout')) return;
-                        if (el.children.length >= 2 && el.children.length <= 4) {
-                            const r0 = el.children[0].getBoundingClientRect();
-                            const r1 = el.children[1].getBoundingClientRect();
-                            if (r0.width > 90 && r1.width > 90 && Math.abs(r0.top - r1.top) < 35) {
-                                el.style.setProperty('display', 'flex', 'important');
-                                el.style.setProperty('flex-direction', 'column', 'important');
-                                el.style.setProperty('gap', '12px', 'important');
-                                Array.from(el.children).forEach(c => {
-                                    c.style.setProperty('width', '100%', 'important');
-                                    c.style.setProperty('max-width', '100%', 'important');
-                                    c.style.setProperty('flex', 'none', 'important');
-                                });
-                            }
-                        }
-                    });
                 };
 
                 window._applyMobileLayout = applyMobileLayout;
@@ -739,68 +720,54 @@ class MainActivity : Activity() {
                     const body = document.body;
                     if (html) {
                         html.style.setProperty('max-width', '100vw', 'important');
-                        html.style.setProperty('overflow-x', 'hidden', 'important');
+                        html.style.setProperty('overflow-x', 'clip', 'important');
                         html.style.removeProperty('filter');
                         html.style.setProperty('background-color', window._zigmaDark ? '#000000' : '#ffffff', 'important');
-                        html.style.setProperty('min-height', '100vh', 'important');
                     }
                     if (body) {
                         body.style.setProperty('max-width', '100vw', 'important');
-                        body.style.setProperty('overflow-x', 'hidden', 'important');
+                        body.style.removeProperty('overflow-x');
                         body.style.setProperty('margin', '0', 'important');
-                        body.style.removeProperty('min-height');
-                        if (window._zigmaDark) {
-                            body.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
-                            body.style.setProperty('background-color', '#ffffff', 'important');
-                        } else {
-                            body.style.removeProperty('filter');
-                            body.style.setProperty('background-color', '#ffffff', 'important');
-                        }
+                        body.style.removeProperty('filter');
+                        body.style.setProperty('background-color', window._zigmaDark ? '#000000' : '#ffffff', 'important');
                     }
-                    document.querySelectorAll('img, canvas, svg').forEach(media => {
+                    document.querySelectorAll('main, header, dialog').forEach(box => {
                         if (window._zigmaDark) {
+                            box.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
+                        } else {
+                            box.style.removeProperty('filter');
+                        }
+                    });
+                    document.querySelectorAll('img, canvas, svg').forEach(media => {
+                        if (window._zigmaDark && media.closest('main, header, dialog, nav, footer')) {
                             media.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
                         } else {
                             media.style.removeProperty('filter');
                         }
                     });
-                    const navs = document.querySelectorAll('nav, [role="tablist"], .bottom-nav, .tabbar');
+                    const navs = document.querySelectorAll('nav, footer, [role="tablist"], .bottom-nav, .tabbar');
                     navs.forEach(nav => {
-                        const cs = getComputedStyle(nav);
-                        if (cs.position === 'fixed' || nav.closest('footer') || nav.getBoundingClientRect().height < 110) {
-                            if (window._zigmaDark) {
-                                const vh = window.innerHeight || document.documentElement.clientHeight;
-                                const h = nav.offsetHeight || 56;
-                                nav.style.setProperty('position', 'fixed', 'important');
-                                nav.style.setProperty('top', (window.scrollY + vh - h) + 'px', 'important');
-                                nav.style.setProperty('bottom', 'auto', 'important');
-                                nav.style.setProperty('left', '0', 'important');
-                                nav.style.setProperty('right', '0', 'important');
-                                nav.style.setProperty('z-index', '9999', 'important');
-                            } else {
-                                nav.style.removeProperty('top');
-                                nav.style.setProperty('position', 'fixed', 'important');
-                                nav.style.setProperty('bottom', '0', 'important');
-                                nav.style.setProperty('left', '0', 'important');
-                                nav.style.setProperty('right', '0', 'important');
-                                nav.style.setProperty('z-index', '9999', 'important');
-                            }
+                        if (nav.closest('main')) return;
+                        nav.style.removeProperty('top');
+                        nav.style.setProperty('position', 'fixed', 'important');
+                        nav.style.setProperty('bottom', '0', 'important');
+                        nav.style.setProperty('left', '0', 'important');
+                        nav.style.setProperty('right', '0', 'important');
+                        nav.style.setProperty('z-index', '9999', 'important');
+                        if (window._zigmaDark) {
+                            nav.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
+                        } else {
+                            nav.style.removeProperty('filter');
                         }
                     });
                     const mainEl = document.querySelector('main');
                     if (mainEl) {
                         mainEl.style.setProperty('padding-bottom', '84px', 'important');
                     }
-                    if (!window._navScrollBound) {
-                        window._navScrollBound = true;
-                        window.addEventListener('scroll', syncThemeAndLayout, { passive: true });
-                        window.addEventListener('resize', syncThemeAndLayout, { passive: true });
-                    }
                     if (typeof window._applyMobileLayout === 'function') {
                         window._applyMobileLayout();
                     }
                 };
-
 
                 const checkLinkState = () => {
                     const txt = (document.body ? document.body.innerText : '').toLowerCase();
