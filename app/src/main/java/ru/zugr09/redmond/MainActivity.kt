@@ -32,6 +32,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity() {
 
+    private val statusHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var statusPoller: Runnable? = null
     private lateinit var prefs: SharedPreferences
     private lateinit var webView: WebView
     private lateinit var overlayLayout: LinearLayout
@@ -635,6 +637,36 @@ class MainActivity : Activity() {
                     }
                 };
 
+                const checkLinkState = () => {
+                    const txt = (document.body ? document.body.innerText : '').toLowerCase();
+                    if (!txt) return 'wait';
+                    if (
+                        txt.includes('нет свежих данных') ||
+                        txt.includes('no recent agent data') ||
+                        txt.includes('отключено') ||
+                        txt.includes('disconnected') ||
+                        txt.includes('устаревшие данные') ||
+                        txt.includes('stale data')
+                    ) {
+                        return 'offline';
+                    }
+                    if (
+                        txt.includes('агент подключён') ||
+                        txt.includes('agent connected') ||
+                        txt.includes('локальный агент') ||
+                        txt.includes('local agent') ||
+                        txt.includes('на базе') ||
+                        txt.includes('at the dock') ||
+                        txt.includes('готов к запуску') ||
+                        txt.includes('ready to start') ||
+                        txt.includes('идёт уборка') ||
+                        txt.includes('cleaning in progress')
+                    ) {
+                        return 'online';
+                    }
+                    return 'wait';
+                };
+
                 const tryAutoLogin = () => {
                     const dialog = document.getElementById('access-dialog');
                     const pwdInput = document.getElementById('access-key') || document.querySelector('input[type="password"]');
@@ -655,6 +687,7 @@ class MainActivity : Activity() {
                         }
                     }
                     syncThemeAndLayout();
+                    window._zigmaLinkState = checkLinkState();
                 };
 
                 tryAutoLogin();
@@ -671,6 +704,37 @@ class MainActivity : Activity() {
                 titleText.text = clean
                 prefs.edit().putString("robot_name", clean).commit()
             }
+        }
+
+        if (statusPoller == null) {
+            statusPoller = object : Runnable {
+                override fun run() {
+                    webView.evaluateJavascript("window._zigmaLinkState || 'wait'") { raw ->
+                        val state = raw?.trim('"') ?: "wait"
+                        val baseLabel = statusText.text.toString()
+                            .substringAfter(" · ", statusText.text.toString())
+                            .removePrefix("● На связи · ")
+                            .removePrefix("● Нет связи · ")
+                            .removePrefix("● Подключение · ")
+                        when (state) {
+                            "online" -> {
+                                statusText.text = "● На связи · $baseLabel"
+                                statusText.setTextColor(Color.parseColor("#4CAF50"))
+                            }
+                            "offline" -> {
+                                statusText.text = "● Нет связи · $baseLabel"
+                                statusText.setTextColor(Color.parseColor("#FF5252"))
+                            }
+                            else -> {
+                                statusText.text = "● Подключение · $baseLabel"
+                                statusText.setTextColor(Color.parseColor("#FFB300"))
+                            }
+                        }
+                    }
+                    statusHandler.postDelayed(this, 1000)
+                }
+            }
+            statusHandler.postDelayed(statusPoller!!, 1000)
         }
     }
 
