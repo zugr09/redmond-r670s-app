@@ -666,6 +666,21 @@ class MainActivity : Activity() {
                 });
 
                 const applyMobileLayout = () => {
+                    const h1 = document.querySelector('main h1');
+                    if (h1 && h1.parentElement) {
+                        h1.parentElement.style.setProperty('display', 'flex', 'important');
+                        h1.parentElement.style.setProperty('flex-direction', 'column', 'important');
+                        h1.parentElement.style.setProperty('align-items', 'flex-start', 'important');
+                        h1.parentElement.style.setProperty('gap', '8px', 'important');
+                    }
+                    document.querySelectorAll('header a, header button, header span, header div').forEach(el => {
+                        const t = (el.innerText || '').trim();
+                        if (t.length > 0 && t.length <= 24 && el.children.length === 0) {
+                            el.style.setProperty('white-space', 'nowrap', 'important');
+                            el.style.setProperty('flex-shrink', '0', 'important');
+                        }
+                    });
+                
                     const firstStat = document.querySelector('.stat');
                     if (firstStat && firstStat.parentElement) {
                         const statsGrid = firstStat.parentElement;
