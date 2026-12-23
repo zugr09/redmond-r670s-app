@@ -622,21 +622,17 @@ class MainActivity : Activity() {
                     html.style.setProperty('max-width', '100vw', 'important');
                     html.style.setProperty('overflow-x', 'hidden', 'important');
                     html.style.removeProperty('filter');
-                    if (isDark) {
-                        html.style.setProperty('background-color', '#000000', 'important');
-                        html.style.setProperty('min-height', '100vh', 'important');
-                    } else {
-                        html.style.setProperty('background-color', '#ffffff', 'important');
-                    }
+                    html.style.setProperty('background-color', isDark ? '#000000' : '#ffffff', 'important');
+                    html.style.setProperty('min-height', '100vh', 'important');
                 }
                 if (body) {
                     body.style.setProperty('max-width', '100vw', 'important');
                     body.style.setProperty('overflow-x', 'hidden', 'important');
                     body.style.setProperty('margin', '0', 'important');
+                    body.style.removeProperty('min-height');
                     if (isDark) {
                         body.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
                         body.style.setProperty('background-color', '#ffffff', 'important');
-                        body.style.setProperty('min-height', '100vh', 'important');
                     } else {
                         body.style.removeProperty('filter');
                         body.style.setProperty('background-color', '#ffffff', 'important');
@@ -649,6 +645,7 @@ class MainActivity : Activity() {
                         media.style.removeProperty('filter');
                     }
                 });
+
 
                 const applyMobileLayout = () => {
                     const firstStat = document.querySelector('.stat');
@@ -745,15 +742,16 @@ class MainActivity : Activity() {
                         html.style.setProperty('overflow-x', 'hidden', 'important');
                         html.style.removeProperty('filter');
                         html.style.setProperty('background-color', window._zigmaDark ? '#000000' : '#ffffff', 'important');
+                        html.style.setProperty('min-height', '100vh', 'important');
                     }
                     if (body) {
                         body.style.setProperty('max-width', '100vw', 'important');
                         body.style.setProperty('overflow-x', 'hidden', 'important');
                         body.style.setProperty('margin', '0', 'important');
+                        body.style.removeProperty('min-height');
                         if (window._zigmaDark) {
                             body.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
                             body.style.setProperty('background-color', '#ffffff', 'important');
-                            body.style.setProperty('min-height', '100vh', 'important');
                         } else {
                             body.style.removeProperty('filter');
                             body.style.setProperty('background-color', '#ffffff', 'important');
@@ -766,6 +764,38 @@ class MainActivity : Activity() {
                             media.style.removeProperty('filter');
                         }
                     });
+                    const navs = document.querySelectorAll('nav, [role="tablist"], .bottom-nav, .tabbar');
+                    navs.forEach(nav => {
+                        const cs = getComputedStyle(nav);
+                        if (cs.position === 'fixed' || nav.closest('footer') || nav.getBoundingClientRect().height < 110) {
+                            if (window._zigmaDark) {
+                                const vh = window.innerHeight || document.documentElement.clientHeight;
+                                const h = nav.offsetHeight || 56;
+                                nav.style.setProperty('position', 'fixed', 'important');
+                                nav.style.setProperty('top', (window.scrollY + vh - h) + 'px', 'important');
+                                nav.style.setProperty('bottom', 'auto', 'important');
+                                nav.style.setProperty('left', '0', 'important');
+                                nav.style.setProperty('right', '0', 'important');
+                                nav.style.setProperty('z-index', '9999', 'important');
+                            } else {
+                                nav.style.removeProperty('top');
+                                nav.style.setProperty('position', 'fixed', 'important');
+                                nav.style.setProperty('bottom', '0', 'important');
+                                nav.style.setProperty('left', '0', 'important');
+                                nav.style.setProperty('right', '0', 'important');
+                                nav.style.setProperty('z-index', '9999', 'important');
+                            }
+                        }
+                    });
+                    const mainEl = document.querySelector('main');
+                    if (mainEl) {
+                        mainEl.style.setProperty('padding-bottom', '84px', 'important');
+                    }
+                    if (typeof window._applyMobileLayout === 'function') {
+                        window._applyMobileLayout();
+                    }
+                };
+
                     if (typeof window._applyMobileLayout === 'function') {
                         window._applyMobileLayout();
                     }
