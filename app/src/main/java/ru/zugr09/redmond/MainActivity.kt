@@ -56,8 +56,6 @@ class MainActivity : Activity() {
         prefs = getSharedPreferences("redmond_r670s_prefs", Context.MODE_PRIVATE)
         darkWebMode = prefs.getBoolean("dark_web_mode", true)
 
-        window.decorView.setBackgroundColor(Color.parseColor("#000000"))
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
@@ -67,7 +65,6 @@ class MainActivity : Activity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         }
-
 
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -136,9 +133,11 @@ class MainActivity : Activity() {
 
         webView = WebView(this).apply {
             setBackgroundColor(Color.parseColor("#000000"))
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                settings.isAlgorithmicDarkeningAllowed = false
-            }
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    settings.isAlgorithmicDarkeningAllowed = false
+                }
+            } catch (_: Throwable) {}
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
