@@ -56,14 +56,18 @@ class MainActivity : Activity() {
         prefs = getSharedPreferences("redmond_r670s_prefs", Context.MODE_PRIVATE)
         darkWebMode = prefs.getBoolean("dark_web_mode", true)
 
+        window.decorView.setBackgroundColor(Color.parseColor("#000000"))
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
             setBackgroundColor(Color.parseColor("#000000"))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         }
+
 
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -132,6 +136,9 @@ class MainActivity : Activity() {
 
         webView = WebView(this).apply {
             setBackgroundColor(Color.parseColor("#000000"))
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                settings.isAlgorithmicDarkeningAllowed = false
+            }
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
@@ -156,6 +163,7 @@ class MainActivity : Activity() {
                 }
             }
         }
+
         contentFrame.addView(webView)
         overlayLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -478,21 +486,25 @@ class MainActivity : Activity() {
                 if (html) {
                     html.style.setProperty('max-width', '100vw', 'important');
                     html.style.setProperty('overflow-x', 'hidden', 'important');
+                    html.style.removeProperty('filter');
                     if (isDark) {
-                        html.style.setProperty('filter', 'invert(0.93) hue-rotate(180deg)', 'important');
                         html.style.setProperty('background-color', '#000000', 'important');
+                        html.style.setProperty('min-height', '100vh', 'important');
                     } else {
-                        html.style.removeProperty('filter');
-                        html.style.removeProperty('background-color');
+                        html.style.setProperty('background-color', '#ffffff', 'important');
                     }
                 }
                 if (body) {
                     body.style.setProperty('max-width', '100vw', 'important');
                     body.style.setProperty('overflow-x', 'hidden', 'important');
+                    body.style.setProperty('margin', '0', 'important');
                     if (isDark) {
-                        body.style.setProperty('background-color', '#000000', 'important');
+                        body.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
+                        body.style.setProperty('background-color', '#ffffff', 'important');
+                        body.style.setProperty('min-height', '100vh', 'important');
                     } else {
-                        body.style.removeProperty('background-color');
+                        body.style.removeProperty('filter');
+                        body.style.setProperty('background-color', '#ffffff', 'important');
                     }
                 }
                 document.querySelectorAll('img, canvas, svg').forEach(media => {
@@ -588,9 +600,7 @@ class MainActivity : Activity() {
         val js = """
             (function(){
                 const pass = '$escapedPass';
-                if (typeof window._zigmaDark === 'undefined') {
-                    window._zigmaDark = '$isDark' === '1';
-                }
+                window._zigmaDark = '$isDark' === '1';
 
                 const syncThemeAndLayout = () => {
                     const html = document.documentElement;
@@ -598,21 +608,20 @@ class MainActivity : Activity() {
                     if (html) {
                         html.style.setProperty('max-width', '100vw', 'important');
                         html.style.setProperty('overflow-x', 'hidden', 'important');
-                        if (window._zigmaDark) {
-                            html.style.setProperty('filter', 'invert(0.93) hue-rotate(180deg)', 'important');
-                            html.style.setProperty('background-color', '#000000', 'important');
-                        } else {
-                            html.style.removeProperty('filter');
-                            html.style.removeProperty('background-color');
-                        }
+                        html.style.removeProperty('filter');
+                        html.style.setProperty('background-color', window._zigmaDark ? '#000000' : '#ffffff', 'important');
                     }
                     if (body) {
                         body.style.setProperty('max-width', '100vw', 'important');
                         body.style.setProperty('overflow-x', 'hidden', 'important');
+                        body.style.setProperty('margin', '0', 'important');
                         if (window._zigmaDark) {
-                            body.style.setProperty('background-color', '#000000', 'important');
+                            body.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
+                            body.style.setProperty('background-color', '#ffffff', 'important');
+                            body.style.setProperty('min-height', '100vh', 'important');
                         } else {
-                            body.style.removeProperty('background-color');
+                            body.style.removeProperty('filter');
+                            body.style.setProperty('background-color', '#ffffff', 'important');
                         }
                     }
                     document.querySelectorAll('img, canvas, svg').forEach(media => {
@@ -644,7 +653,7 @@ class MainActivity : Activity() {
                                     if (btn) btn.click();
                                 }
                             }, 150);
-                         }
+                        }
                     }
                     syncThemeAndLayout();
                 };
@@ -654,7 +663,7 @@ class MainActivity : Activity() {
                     window._accessWatcher = setInterval(tryAutoLogin, 500);
                 }
                 return document.title || '';
-            })();                           
+            })();
         """.trimIndent()
 
         webView.evaluateJavascript(js) { rawTitle ->
@@ -665,6 +674,7 @@ class MainActivity : Activity() {
             }
         }
     }
+
 
     private fun detectLocalSubnet(): String? {
         try {
