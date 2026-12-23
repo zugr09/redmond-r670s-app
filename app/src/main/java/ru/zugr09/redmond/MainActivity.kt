@@ -669,33 +669,31 @@ class MainActivity : Activity() {
                     const isNarrow = window.innerWidth < 520;
                     const h1 = document.querySelector('main h1');
                     if (h1) {
-                        if (isNarrow) h1.style.setProperty('font-size', '24px', 'important');
+                        if (isNarrow) h1.style.setProperty('font-size', '22px', 'important');
                         else h1.style.removeProperty('font-size');
-                        if (h1.parentElement) {
-                            h1.parentElement.style.setProperty('display', 'flex', 'important');
-                            h1.parentElement.style.setProperty('flex-direction', 'column', 'important');
-                            h1.parentElement.style.setProperty('align-items', 'flex-start', 'important');
-                            h1.parentElement.style.setProperty('gap', '6px', 'important');
+                        let box = h1.parentElement;
+                        for (let i = 0; i < 4 && box; i++) {
+                            if (box.tagName === 'MAIN' || box.classList.contains('control-layout')) break;
+                            box.style.setProperty('display', 'flex', 'important');
+                            box.style.setProperty('flex-direction', 'column', 'important');
+                            box.style.setProperty('align-items', 'flex-start', 'important');
+                            box.style.setProperty('gap', '6px', 'important');
+                            box.style.setProperty('width', '100%', 'important');
+                            box = box.parentElement;
                         }
                     }
-                    const hdrBar = document.querySelector('header > div, header nav, header');
-                    if (hdrBar && isNarrow) {
-                        hdrBar.style.setProperty('gap', '4px', 'important');
-                    }
-                    document.querySelectorAll('header a, header button, header span, header div').forEach(el => {
-                        const t = (el.innerText || '').trim();
-                        if (t.length > 0 && t.length <= 26 && el.children.length === 0) {
-                            el.style.setProperty('white-space', 'nowrap', 'important');
-                            el.style.setProperty('flex-shrink', '0', 'important');
-                            if (isNarrow) {
-                                el.style.setProperty('font-size', '9.5px', 'important');
-                                el.style.setProperty('padding-left', '5px', 'important');
-                                el.style.setProperty('padding-right', '5px', 'important');
-                            } else {
-                                el.style.removeProperty('font-size');
-                                el.style.removeProperty('padding-left');
-                                el.style.removeProperty('padding-right');
-                            }
+                    document.querySelectorAll('div, header, section').forEach(row => {
+                        const txt = (row.innerText || '');
+                        if ((txt.includes('Мой дом') || txt.includes('My home') || txt.includes('Mi casa') || txt.includes('Ma maison')) && txt.length < 90 && row.children.length >= 2) {
+                            row.style.setProperty('display', 'flex', 'important');
+                            row.style.setProperty('flex-wrap', 'nowrap', 'important');
+                            row.style.setProperty('align-items', 'center', 'important');
+                            row.style.setProperty('justify-content', 'space-between', 'important');
+                            row.style.setProperty('gap', '4px', 'important');
+                            row.querySelectorAll('*').forEach(c => {
+                                c.style.setProperty('white-space', 'nowrap', 'important');
+                                if (isNarrow) c.style.setProperty('font-size', '9.5px', 'important');
+                            });
                         }
                     });
                     document.querySelectorAll('nav a, nav button, footer a, footer button').forEach(tab => {
@@ -707,8 +705,7 @@ class MainActivity : Activity() {
                             tab.style.removeProperty('padding');
                         }
                     });
-
-                
+                    
                     const firstStat = document.querySelector('.stat');
                     if (firstStat && firstStat.parentElement) {
                         const statsGrid = firstStat.parentElement;
