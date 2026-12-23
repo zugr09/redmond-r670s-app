@@ -227,28 +227,33 @@ class MainActivity : Activity() {
         titleCol.addView(titleText)
         titleCol.addView(statusText)
 
-        themeToggleBtn = TextView(this).apply {
-            text = if (darkWebMode) "OLED" else tr("light")
-            setTextColor(if (darkWebMode) Color.parseColor("#4CAF50") else Color.parseColor("#9AA0A6"))
-            textSize = 12f
-            setPadding(24, 12, 24, 12)
-            setBackgroundColor(Color.parseColor("#121212"))
-            setOnClickListener {
-                darkWebMode = !darkWebMode
-                prefs.edit().putBoolean("dark_web_mode", darkWebMode).commit()
-                text = if (darkWebMode) "OLED" else tr("light")
-                setTextColor(if (darkWebMode) Color.parseColor("#4CAF50") else Color.parseColor("#9AA0A6"))
-                applyDarkCss()
-            }
-        }
-
         val settingsBtn = TextView(this).apply {
             text = "⚙"
-            setTextColor(Color.parseColor("#E8EAED"))
+            setTextColor(if (darkWebMode) Color.parseColor("#E8EAED") else Color.parseColor("#111111"))
             textSize = 18f
             setPadding(28, 8, 12, 8)
             setOnClickListener { showManualDialog() }
         }
+
+        themeToggleBtn = TextView(this).apply {
+            text = if (darkWebMode) "OLED" else tr("light")
+            setTextColor(if (darkWebMode) Color.parseColor("#4CAF50") else Color.parseColor("#5F6368"))
+            textSize = 12f
+            setPadding(24, 12, 24, 12)
+            setBackgroundColor(if (darkWebMode) Color.parseColor("#121212") else Color.parseColor("#F1F3F4"))
+            setOnClickListener {
+                darkWebMode = !darkWebMode
+                prefs.edit().putBoolean("dark_web_mode", darkWebMode).commit()
+                text = if (darkWebMode) "OLED" else tr("light")
+                setTextColor(if (darkWebMode) Color.parseColor("#4CAF50") else Color.parseColor("#5F6368"))
+                setBackgroundColor(if (darkWebMode) Color.parseColor("#121212") else Color.parseColor("#F1F3F4"))
+                topBar.setBackgroundColor(if (darkWebMode) Color.parseColor("#000000") else Color.parseColor("#FFFFFF"))
+                titleText.setTextColor(if (darkWebMode) Color.parseColor("#E8EAED") else Color.parseColor("#111111"))
+                settingsBtn.setTextColor(if (darkWebMode) Color.parseColor("#E8EAED") else Color.parseColor("#111111"))
+                applyDarkCss()
+            }
+        }
+
 
         topBar.addView(titleCol)
         topBar.addView(themeToggleBtn)
@@ -783,7 +788,7 @@ class MainActivity : Activity() {
 
                     const mainEl = document.querySelector('main');
                     if (mainEl) {
-                        mainEl.style.setProperty('padding-bottom', '84px', 'important');
+                        mainEl.style.setProperty('padding-bottom', '116px', 'important');
                     }
                     if (typeof window._applyMobileLayout === 'function') {
                         window._applyMobileLayout();
