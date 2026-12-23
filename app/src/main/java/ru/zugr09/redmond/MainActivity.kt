@@ -34,6 +34,137 @@ class MainActivity : Activity() {
 
     private val statusHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var statusPoller: Runnable? = null
+    private fun tr(key: String, vararg args: Any): String {
+        val lang = java.util.Locale.getDefault().language.lowercase()
+        val raw = when (lang) {
+            "ru" -> when (key) {
+                "local_net" -> "Локальная сеть"
+                "light" -> "Светлая"
+                "searching" -> "Ищем Redmond RV-R670S..."
+                "scanning_init" -> "Сканируем локальную сеть (порт 8765)"
+                "retry" -> "Повторить поиск"
+                "manual" -> "Ввести адрес или домен"
+                "connecting" -> "Подключаемся к роботу..."
+                "checking_saved" -> "Проверяем сохранённый адрес"
+                "scanning_range" -> "Сканируем %s.1 — %s.254 (порт 8765)"
+                "not_found" -> "Робот не найден"
+                "check_wifi" -> "Проверьте Wi-Fi или укажите адрес вручную"
+                "pwd_hint" -> "Введите пароль от панели пылесоса"
+                "found_title" -> "Найден %s (%s)"
+                "save_pwd_msg" -> "Сохранить пароль для автоматического входа?"
+                "connect" -> "Подключиться"
+                "later" -> "Позже"
+                "enter_addr" -> "Введите IP-адрес или домен:"
+                "addr_hint" -> "192.168.1.50 или robot.domain.ru"
+                "access_pwd" -> "Пароль доступа:"
+                "web_pwd_hint" -> "Пароль от веб-панели"
+                "local_scan" -> "🔍 Локальный поиск"
+                "conn_title" -> "Подключение к роботу"
+                "save" -> "Сохранить"
+                "cancel" -> "Отмена"
+                "st_online" -> "● На связи · "
+                "st_sleep" -> "● Сон · "
+                "st_offline" -> "● Нет связи · "
+                "st_wait" -> "● Подключение · "
+                else -> key
+            }
+            "es" -> when (key) {
+                "local_net" -> "Red local"
+                "light" -> "Claro"
+                "searching" -> "Buscando robot..."
+                "scanning_init" -> "Escaneando red local (puerto 8765)"
+                "retry" -> "Reintentar búsqueda"
+                "manual" -> "Introducir IP o dominio"
+                "connecting" -> "Conectando al robot..."
+                "checking_saved" -> "Comprobando dirección guardada"
+                "scanning_range" -> "Escaneando %s.1 — %s.254 (puerto 8765)"
+                "not_found" -> "Robot no encontrado"
+                "check_wifi" -> "Comprueba el Wi-Fi o introduce la dirección manualmente"
+                "pwd_hint" -> "Contraseña del panel del robot"
+                "found_title" -> "Encontrado %s (%s)"
+                "save_pwd_msg" -> "¿Guardar contraseña para inicio automático?"
+                "connect" -> "Conectar"
+                "later" -> "Más tarde"
+                "enter_addr" -> "Introduce dirección IP o dominio:"
+                "addr_hint" -> "192.168.1.50 o https://dominio.com"
+                "access_pwd" -> "Contraseña de acceso:"
+                "web_pwd_hint" -> "Contraseña web"
+                "local_scan" -> "🔍 Búsqueda local"
+                "conn_title" -> "Conexión al robot"
+                "save" -> "Guardar"
+                "cancel" -> "Cancelar"
+                "st_online" -> "● En línea · "
+                "st_sleep" -> "● Reposo · "
+                "st_offline" -> "● Sin conexión · "
+                "st_wait" -> "● Conectando · "
+                else -> key
+            }
+            "fr" -> when (key) {
+                "local_net" -> "Réseau local"
+                "light" -> "Clair"
+                "searching" -> "Recherche du robot..."
+                "scanning_init" -> "Analyse du réseau local (port 8765)"
+                "retry" -> "Relancer la recherche"
+                "manual" -> "Saisir IP ou domaine"
+                "connecting" -> "Connexion au robot..."
+                "checking_saved" -> "Vérification de l'adresse enregistrée"
+                "scanning_range" -> "Analyse %s.1 — %s.254 (port 8765)"
+                "not_found" -> "Robot introuvable"
+                "check_wifi" -> "Vérifiez le Wi-Fi ou saisissez l'adresse manuellement"
+                "pwd_hint" -> "Mot de passe du panneau du robot"
+                "found_title" -> "%s trouvé (%s)"
+                "save_pwd_msg" -> "Enregistrer le mot de passe pour la connexion auto ?"
+                "connect" -> "Connecter"
+                "later" -> "Plus tard"
+                "enter_addr" -> "Saisissez l'adresse IP ou le domaine :"
+                "addr_hint" -> "192.168.1.50 ou robot.domaine.fr"
+                "access_pwd" -> "Mot de passe d'accès :"
+                "web_pwd_hint" -> "Mot de passe web"
+                "local_scan" -> "🔍 Recherche locale"
+                "conn_title" -> "Connexion au robot"
+                "save" -> "Enregistrer"
+                "cancel" -> "Annuler"
+                "st_online" -> "● En ligne · "
+                "st_sleep" -> "● Veille · "
+                "st_offline" -> "● Hors ligne · "
+                "st_wait" -> "● Connexion · "
+                else -> key
+            }
+            else -> when (key) {
+                "local_net" -> "Local network"
+                "light" -> "Light"
+                "searching" -> "Searching for robot..."
+                "scanning_init" -> "Scanning local network (port 8765)"
+                "retry" -> "Retry search"
+                "manual" -> "Enter IP or domain"
+                "connecting" -> "Connecting to robot..."
+                "checking_saved" -> "Checking saved address"
+                "scanning_range" -> "Scanning %s.1 — %s.254 (port 8765)"
+                "not_found" -> "Robot not found"
+                "check_wifi" -> "Check Wi-Fi or enter address manually"
+                "pwd_hint" -> "Enter robot web password"
+                "found_title" -> "Found %s (%s)"
+                "save_pwd_msg" -> "Save password for auto-login?"
+                "connect" -> "Connect"
+                "later" -> "Later"
+                "enter_addr" -> "Enter IP address or domain:"
+                "addr_hint" -> "192.168.1.50 or https://domain.com"
+                "access_pwd" -> "Access password:"
+                "web_pwd_hint" -> "Web interface password"
+                "local_scan" -> "🔍 Local network scan"
+                "conn_title" -> "Robot connection"
+                "save" -> "Save"
+                "cancel" -> "Cancel"
+                "st_online" -> "● Online · "
+                "st_sleep" -> "● Sleep · "
+                "st_offline" -> "● Offline · "
+                "st_wait" -> "● Connecting · "
+                else -> key
+            }
+        }
+        return if (args.isNotEmpty()) String.format(raw, *args) else raw
+    }
+    
     private lateinit var prefs: SharedPreferences
     private lateinit var webView: WebView
     private lateinit var overlayLayout: LinearLayout
@@ -88,7 +219,7 @@ class MainActivity : Activity() {
         }
 
         statusText = TextView(this).apply {
-            text = "Локальная сеть"
+            text = tr("local_net")
             setTextColor(Color.parseColor("#4CAF50"))
             textSize = 11f
         }
@@ -97,7 +228,7 @@ class MainActivity : Activity() {
         titleCol.addView(statusText)
 
         themeToggleBtn = TextView(this).apply {
-            text = if (darkWebMode) "OLED" else "Светлая"
+            text = if (darkWebMode) "OLED" else tr("light")
             setTextColor(if (darkWebMode) Color.parseColor("#4CAF50") else Color.parseColor("#9AA0A6"))
             textSize = 12f
             setPadding(24, 12, 24, 12)
@@ -105,7 +236,7 @@ class MainActivity : Activity() {
             setOnClickListener {
                 darkWebMode = !darkWebMode
                 prefs.edit().putBoolean("dark_web_mode", darkWebMode).commit()
-                text = if (darkWebMode) "OLED" else "Светлая"
+                text = if (darkWebMode) "OLED" else tr("light")
                 setTextColor(if (darkWebMode) Color.parseColor("#4CAF50") else Color.parseColor("#9AA0A6"))
                 applyDarkCss()
             }
@@ -182,7 +313,7 @@ class MainActivity : Activity() {
         }
 
         overlayTitle = TextView(this).apply {
-            text = "Ищем Redmond RV-R670S..."
+            text = tr("searching")
             setTextColor(Color.parseColor("#E8EAED"))
             textSize = 18f
             typeface = Typeface.DEFAULT_BOLD
@@ -191,14 +322,14 @@ class MainActivity : Activity() {
         }
 
         overlaySubtitle = TextView(this).apply {
-            text = "Сканируем локальную сеть (порт 8765)"
+            text = tr("scanning_init")
             setTextColor(Color.parseColor("#9AA0A6"))
             textSize = 13f
             gravity = Gravity.CENTER
         }
 
         retryButton = TextView(this).apply {
-            text = "Повторить поиск"
+            text = tr("retry")
             setTextColor(Color.parseColor("#000000"))
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
@@ -215,7 +346,7 @@ class MainActivity : Activity() {
         }
 
         manualButton = TextView(this).apply {
-            text = "Ввести адрес или домен"
+            text = tr("manual")
             setTextColor(Color.parseColor("#E8EAED"))
             textSize = 13f
             setBackgroundColor(Color.parseColor("#161616"))
@@ -250,8 +381,8 @@ class MainActivity : Activity() {
         progressBar.visibility = View.VISIBLE
         retryButton.visibility = View.GONE
         manualButton.visibility = View.GONE
-        overlayTitle.text = "Подключаемся к роботу..."
-        overlaySubtitle.text = "Проверяем адрес в локальной сети"
+        overlayTitle.text = tr("connecting")
+        overlaySubtitle.text = tr("checking_saved")
 
         val savedIp = prefs.getString("saved_ip", null)
 
@@ -271,9 +402,10 @@ class MainActivity : Activity() {
                         }
                         executor.shutdownNow()
                         return@Thread
-                    } else if (checkPortOpen(savedIp, 8765, 450)) {
+                    } else {
+                        val isAwake = checkPortOpen(savedIp, 8765, 1500)
+                        val name = if (isAwake) fetchRobotName(savedIp) else null
                         found.set(true)
-                        val name = fetchRobotName(savedIp)
                         runOnUiThread {
                             isScanning.set(false)
                             onRobotFound(savedIp, name)
@@ -285,14 +417,14 @@ class MainActivity : Activity() {
 
                 val subnet = detectLocalSubnet() ?: "10.10.0"
                 runOnUiThread {
-                    overlaySubtitle.text = "Сканируем $subnet.1 — $subnet.254 (порт 8765)"
+                    overlaySubtitle.text = tr("scanning_range", subnet, subnet)
                 }
 
                 for (i in 1..254) {
                     val host = "$subnet.$i"
                     executor.execute {
                         if (found.get()) return@execute
-                        if (checkPortOpen(host, 8765, 280)) {
+                        if (checkPortOpen(host, 8765, 450)) {
                             if (found.compareAndSet(false, true)) {
                                 prefs.edit().putString("saved_ip", host).commit()
                                 val name = fetchRobotName(host)
@@ -308,7 +440,7 @@ class MainActivity : Activity() {
 
                 executor.shutdown()
                 var waited = 0
-                while (!executor.isTerminated && waited < 4500 && !found.get()) {
+                while (!executor.isTerminated && waited < 5500 && !found.get()) {
                     Thread.sleep(150)
                     waited += 150
                 }
@@ -317,8 +449,8 @@ class MainActivity : Activity() {
                     runOnUiThread {
                         isScanning.set(false)
                         progressBar.visibility = View.GONE
-                        overlayTitle.text = "Робот не найден"
-                        overlaySubtitle.text = "Проверьте Wi-Fi или укажите адрес вручную"
+                        overlayTitle.text = tr("not_found")
+                        overlaySubtitle.text = tr("check_wifi")
                         retryButton.visibility = View.VISIBLE
                         manualButton.visibility = View.VISIBLE
                     }
@@ -347,135 +479,8 @@ class MainActivity : Activity() {
             webView.loadUrl("http://$ip:8765/")
         }
     }
-    private fun showPasswordPrompt(ip: String, robotName: String) {
-        val passInput = EditText(this).apply {
-            hint = "Введите пароль от панели пылесоса"
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#777777"))
-            setBackgroundColor(Color.parseColor("#181818"))
-            setPadding(32, 28, 32, 28)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
 
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0A0A0A"))
-            setPadding(56, 32, 56, 16)
-            addView(passInput)
-        }
 
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("Найден $robotName ($ip)")
-            .setMessage("Сохранить пароль для автоматического входа?")
-            .setView(container)
-            .setPositiveButton("Подключиться") { _, _ ->
-                val pwd = passInput.text.toString().trim()
-                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).commit()
-                webView.loadUrl("http://$ip:8765/")
-            }
-            .setNegativeButton("Позже", null)
-            .show()
-    }
-
-    private fun showManualDialog() {
-        var dialog: AlertDialog? = null
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0A0A0A"))
-            setPadding(52, 36, 52, 24)
-        }
-
-        val addrLabel = TextView(this).apply {
-            text = "Введите IP-адрес или домен:"
-            setTextColor(Color.parseColor("#9AA0A6"))
-            textSize = 12f
-            setPadding(0, 0, 0, 12)
-        }
-
-        val ipInput = EditText(this).apply {
-            hint = "192.168.1.50 или robot.domain.ru"
-            setText(prefs.getString("saved_ip", ""))
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#666666"))
-            setBackgroundColor(Color.parseColor("#161616"))
-            setPadding(28, 24, 28, 24)
-        }
-
-        val passLabel = TextView(this).apply {
-            text = "Пароль доступа:"
-            setTextColor(Color.parseColor("#9AA0A6"))
-            textSize = 12f
-            setPadding(0, 24, 0, 12)
-        }
-
-        val passInput = EditText(this).apply {
-            hint = "Пароль от веб-панели"
-            setText(prefs.getString("saved_pass", ""))
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#666666"))
-            setBackgroundColor(Color.parseColor("#161616"))
-            setPadding(28, 24, 28, 24)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-
-        val localScanBtn = TextView(this).apply {
-            text = "🔍 Локальный поиск"
-            setTextColor(Color.parseColor("#4CAF50"))
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#142416"))
-            setPadding(28, 26, 28, 26)
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.topMargin = 32
-            layoutParams = lp
-            setOnClickListener {
-                val pwd = passInput.text.toString().trim()
-                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).commit()
-                prefs.edit().remove("saved_ip").commit()
-                dialog?.dismiss()
-                startDiscovery()
-            }
-        }
-
-        container.addView(addrLabel)
-        container.addView(ipInput)
-        container.addView(passLabel)
-        container.addView(passInput)
-        container.addView(localScanBtn)
-
-        dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("Подключение к роботу")
-            .setView(container)
-            .setPositiveButton("Сохранить") { _, _ ->
-                val rawAddr = ipInput.text.toString().trim().trimEnd('/')
-                val newPass = passInput.text.toString().trim()
-                prefs.edit().putString("saved_ip", rawAddr).putString("saved_pass", newPass).commit()
-                if (rawAddr.isNotEmpty()) {
-                    statusText.text = rawAddr.removePrefix("https://").removePrefix("http://")
-                    titleText.text = prefs.getString("robot_name", "Redmond RV-R670S")
-                    overlayLayout.visibility = View.GONE
-                    webView.loadUrl(buildTargetUrl(rawAddr))
-                }
-            }
-            .setNegativeButton("Отмена", null)
-            .create()
-
-        dialog.show()
-    }
-
-    private fun buildTargetUrl(addr: String): String {
-        val clean = addr.trim().trimEnd('/')
-        return when {
-            clean.startsWith("http://") || clean.startsWith("https://") -> "$clean/"
-            clean.any { it.isLetter() } -> "https://$clean/"
-            else -> "http://$clean:8765/"
-        }
-    }
     private fun applyDarkCss() {
         val isDark = if (darkWebMode) "1" else "0"
         val js = """
@@ -719,25 +724,21 @@ class MainActivity : Activity() {
                         val state = raw?.trim('"') ?: "wait"
                         val baseLabel = statusText.text.toString()
                             .substringAfter(" · ", statusText.text.toString())
-                            .removePrefix("● На связи · ")
-                            .removePrefix("● Сон · ")
-                            .removePrefix("● Нет связи · ")
-                            .removePrefix("● Подключение · ")
                         when (state) {
                             "online" -> {
-                                statusText.text = "● На связи · $baseLabel"
+                                statusText.text = tr("st_online") + baseLabel
                                 statusText.setTextColor(Color.parseColor("#4CAF50"))
                             }
                             "sleep" -> {
-                                statusText.text = "● Сон · $baseLabel"
+                                statusText.text = tr("st_sleep") + baseLabel
                                 statusText.setTextColor(Color.parseColor("#FFB300"))
                             }
                             "offline" -> {
-                                statusText.text = "● Нет связи · $baseLabel"
+                                statusText.text = tr("st_offline") + baseLabel
                                 statusText.setTextColor(Color.parseColor("#FF5252"))
                             }
                             else -> {
-                                statusText.text = "● Подключение · $baseLabel"
+                                statusText.text = tr("st_wait") + baseLabel
                                 statusText.setTextColor(Color.parseColor("#9AA0A6"))
                             }
                         }
@@ -748,8 +749,7 @@ class MainActivity : Activity() {
             statusHandler.postDelayed(statusPoller!!, 1000)
         }
     }
-
-
+    
     private fun detectLocalSubnet(): String? {
         try {
             val interfaces = NetworkInterface.getNetworkInterfaces()
