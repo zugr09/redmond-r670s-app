@@ -480,6 +480,135 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showPasswordPrompt(ip: String, robotName: String) {
+        val passInput = EditText(this).apply {
+            hint = tr("pwd_hint")
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#777777"))
+            setBackgroundColor(Color.parseColor("#181818"))
+            setPadding(32, 28, 32, 28)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0A0A0A"))
+            setPadding(56, 32, 56, 16)
+            addView(passInput)
+        }
+
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(tr("found_title", robotName, ip))
+            .setMessage(tr("save_pwd_msg"))
+            .setView(container)
+            .setPositiveButton(tr("connect")) { _, _ ->
+                val pwd = passInput.text.toString().trim()
+                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).commit()
+                webView.loadUrl("http://$ip:8765/")
+            }
+            .setNegativeButton(tr("later"), null)
+            .show()
+    }
+
+    private fun showManualDialog() {
+        var dialog: AlertDialog? = null
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0A0A0A"))
+            setPadding(52, 36, 52, 24)
+        }
+
+        val addrLabel = TextView(this).apply {
+            text = tr("enter_addr")
+            setTextColor(Color.parseColor("#9AA0A6"))
+            textSize = 12f
+            setPadding(0, 0, 0, 12)
+        }
+
+        val ipInput = EditText(this).apply {
+            hint = tr("addr_hint")
+            setText(prefs.getString("saved_ip", ""))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#666666"))
+            setBackgroundColor(Color.parseColor("#161616"))
+            setPadding(28, 24, 28, 24)
+        }
+
+        val passLabel = TextView(this).apply {
+            text = tr("access_pwd")
+            setTextColor(Color.parseColor("#9AA0A6"))
+            textSize = 12f
+            setPadding(0, 24, 0, 12)
+        }
+
+        val passInput = EditText(this).apply {
+            hint = tr("web_pwd_hint")
+            setText(prefs.getString("saved_pass", ""))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#666666"))
+            setBackgroundColor(Color.parseColor("#161616"))
+            setPadding(28, 24, 28, 24)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+
+        val localScanBtn = TextView(this).apply {
+            text = tr("local_scan")
+            setTextColor(Color.parseColor("#4CAF50"))
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#142416"))
+            setPadding(28, 26, 28, 26)
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            lp.topMargin = 32
+            layoutParams = lp
+            setOnClickListener {
+                val pwd = passInput.text.toString().trim()
+                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).commit()
+                prefs.edit().remove("saved_ip").commit()
+                dialog?.dismiss()
+                startDiscovery()
+            }
+        }
+
+        container.addView(addrLabel)
+        container.addView(ipInput)
+        container.addView(passLabel)
+        container.addView(passInput)
+        container.addView(localScanBtn)
+
+        dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(tr("conn_title"))
+            .setView(container)
+            .setPositiveButton(tr("save")) { _, _ ->
+                val rawAddr = ipInput.text.toString().trim().trimEnd('/')
+                val newPass = passInput.text.toString().trim()
+                prefs.edit().putString("saved_ip", rawAddr).putString("saved_pass", newPass).commit()
+                if (rawAddr.isNotEmpty()) {
+                    statusText.text = rawAddr.removePrefix("https://").removePrefix("http://")
+                    titleText.text = prefs.getString("robot_name", "Redmond RV-R670S")
+                    overlayLayout.visibility = View.GONE
+                    webView.loadUrl(buildTargetUrl(rawAddr))
+                }
+            }
+            .setNegativeButton(tr("cancel"), null)
+            .create()
+
+        dialog.show()
+    }
+
+    private fun buildTargetUrl(addr: String): String {
+        val clean = addr.trim().trimEnd('/')
+        return when {
+            clean.startsWith("http://") || clean.startsWith("https://") -> "$clean/"
+            clean.any { it.isLetter() } -> "https://$clean/"
+            else -> "http://$clean:8765/"
+        }
+    }
 
     private fun applyDarkCss() {
         val isDark = if (darkWebMode) "1" else "0"
