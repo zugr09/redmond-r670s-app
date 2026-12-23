@@ -641,14 +641,20 @@ class MainActivity : Activity() {
                     const txt = (document.body ? document.body.innerText : '').toLowerCase();
                     if (!txt) return 'wait';
                     if (
-                        txt.includes('нет свежих данных') ||
+                        txt.includes('нет свежих данных от агента') ||
                         txt.includes('no recent agent data') ||
                         txt.includes('отключено') ||
-                        txt.includes('disconnected') ||
-                        txt.includes('устаревшие данные') ||
-                        txt.includes('stale data')
+                        txt.includes('disconnected')
                     ) {
                         return 'offline';
+                    }
+                    if (
+                        txt.includes('устаревшие данные') ||
+                        txt.includes('stale data') ||
+                        txt.includes('данные о состоянии устарели') ||
+                        txt.includes('state is old')
+                    ) {
+                        return 'sleep';
                     }
                     if (
                         txt.includes('агент подключён') ||
@@ -714,6 +720,7 @@ class MainActivity : Activity() {
                         val baseLabel = statusText.text.toString()
                             .substringAfter(" · ", statusText.text.toString())
                             .removePrefix("● На связи · ")
+                            .removePrefix("● Сон · ")
                             .removePrefix("● Нет связи · ")
                             .removePrefix("● Подключение · ")
                         when (state) {
@@ -721,13 +728,17 @@ class MainActivity : Activity() {
                                 statusText.text = "● На связи · $baseLabel"
                                 statusText.setTextColor(Color.parseColor("#4CAF50"))
                             }
+                            "sleep" -> {
+                                statusText.text = "● Сон · $baseLabel"
+                                statusText.setTextColor(Color.parseColor("#FFB300"))
+                            }
                             "offline" -> {
                                 statusText.text = "● Нет связи · $baseLabel"
                                 statusText.setTextColor(Color.parseColor("#FF5252"))
                             }
                             else -> {
                                 statusText.text = "● Подключение · $baseLabel"
-                                statusText.setTextColor(Color.parseColor("#FFB300"))
+                                statusText.setTextColor(Color.parseColor("#9AA0A6"))
                             }
                         }
                     }
