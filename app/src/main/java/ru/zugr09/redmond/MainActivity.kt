@@ -7,9 +7,12 @@ import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -27,15 +30,17 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.Socket
 import java.net.URL
+import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity() {
 
-    private val statusHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val statusHandler = Handler(Looper.getMainLooper())
     private var statusPoller: Runnable? = null
+
     private fun tr(key: String, vararg args: Any): String {
-        val lang = java.util.Locale.getDefault().language.lowercase()
+        val lang = Locale.getDefault().language.lowercase()
         val raw = when (lang) {
             "ru" -> when (key) {
                 "local_net" -> "Локальная сеть"
@@ -164,57 +169,65 @@ class MainActivity : Activity() {
         }
         return if (args.isNotEmpty()) String.format(raw, *args) else raw
     }
-    
     private lateinit var prefs: SharedPreferences
     private lateinit var webView: WebView
     private lateinit var overlayLayout: LinearLayout
+    private lateinit var progressBar: ProgressBar
     private lateinit var overlayTitle: TextView
     private lateinit var overlaySubtitle: TextView
-    private lateinit var progressBar: ProgressBar
     private lateinit var retryButton: TextView
     private lateinit var manualButton: TextView
-    private lateinit var statusText: TextView
     private lateinit var titleText: TextView
+    private lateinit var statusText: TextView
     private lateinit var themeToggleBtn: TextView
 
-    private var darkWebMode = true
     private val isScanning = AtomicBoolean(false)
+    private var darkWebMode = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         window.statusBarColor = Color.parseColor("#000000")
         window.navigationBarColor = Color.parseColor("#000000")
 
-        prefs = getSharedPreferences("redmond_r670s_prefs", Context.MODE_PRIVATE)
+        prefs = getSharedPreferences("redmond_app_prefs", Context.MODE_PRIVATE)
         darkWebMode = prefs.getBoolean("dark_web_mode", true)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
             setBackgroundColor(Color.parseColor("#000000"))
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
+            fitsSystemWindows = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
             )
         }
 
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.parseColor("#000000"))
-            setPadding(36, 20, 28, 20)
+            setBackgroundColor(if (darkWebMode) Color.parseColor("#000000") else Color.parseColor("#FFFFFF"))
+            setPadding(36, 20, 24, 20)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
         val titleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
         }
 
         titleText = TextView(this).apply {
             text = prefs.getString("robot_name", "Redmond RV-R670S")
-            setTextColor(Color.parseColor("#E8EAED"))
-            textSize = 15f
+            setTextColor(if (darkWebMode) Color.parseColor("#E8EAED") else Color.parseColor("#111111"))
+            textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
         }
 
@@ -253,7 +266,6 @@ class MainActivity : Activity() {
                 applyDarkCss()
             }
         }
-
 
         topBar.addView(titleCol)
         topBar.addView(themeToggleBtn)
@@ -378,7 +390,6 @@ class MainActivity : Activity() {
 
         startDiscovery()
     }
-
     private fun startDiscovery() {
         if (!isScanning.compareAndSet(false, true)) return
 
@@ -636,15 +647,18 @@ class MainActivity : Activity() {
                     body.style.removeProperty('filter');
                     body.style.setProperty('background-color', isDark ? '#000000' : '#ffffff', 'important');
                 }
-                document.querySelectorAll('main, header, dialog').forEach(box => {
+                Array.from(document.body ? document.body.children : []).forEach(box => {
+                    if (box.matches('script, style')) return;
                     if (isDark) {
+                        box.style.setProperty('background-color', '#ffffff', 'important');
                         box.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
                     } else {
+                        box.style.removeProperty('background-color');
                         box.style.removeProperty('filter');
                     }
                 });
                 document.querySelectorAll('img, canvas, svg').forEach(media => {
-                    if (isDark && media.closest('main, header, dialog, nav, footer')) {
+                    if (isDark) {
                         media.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
                     } else {
                         media.style.removeProperty('filter');
@@ -737,7 +751,7 @@ class MainActivity : Activity() {
                         body.style.setProperty('background-color', window._zigmaDark ? '#000000' : '#ffffff', 'important');
                     }
                     Array.from(document.body ? document.body.children : []).forEach(box => {
-                        if (box.matches('nav, footer, script, style')) return;
+                        if (box.matches('script, style')) return;
                         if (window._zigmaDark) {
                             box.style.setProperty('background-color', '#ffffff', 'important');
                             box.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
@@ -745,47 +759,14 @@ class MainActivity : Activity() {
                             box.style.removeProperty('background-color');
                             box.style.removeProperty('filter');
                         }
-                    }); 
-                document.querySelectorAll('img, canvas, svg').forEach(media => {
+                    });
+                    document.querySelectorAll('img, canvas, svg').forEach(media => {
                         if (window._zigmaDark) {
                             media.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
                         } else {
                             media.style.removeProperty('filter');
                         }
                     });
-                    const navs = document.querySelectorAll('nav, footer, [role="tablist"], .bottom-nav, .tabbar');
-                    navs.forEach(nav => {
-                        if (nav.closest('main')) return;
-                        nav.style.removeProperty('top');
-                        nav.style.setProperty('position', 'fixed', 'important');
-                        nav.style.setProperty('bottom', '0', 'important');
-                        nav.style.setProperty('left', '0', 'important');
-                        nav.style.setProperty('right', '0', 'important');
-                        nav.style.setProperty('width', '100vw', 'important');
-                        nav.style.setProperty('display', 'grid', 'important');
-                        nav.style.setProperty('grid-template-columns', 'repeat(3, minmax(0, 1fr))', 'important');
-                        nav.style.setProperty('gap', '4px', 'important');
-                        nav.style.setProperty('padding', '6px 8px', 'important');
-                        nav.style.setProperty('box-sizing', 'border-box', 'important');
-                        nav.style.setProperty('z-index', '9999', 'important');
-                        nav.style.setProperty('background-color', '#ffffff', 'important');
-                        nav.style.setProperty('border-top', '1px solid #e0e0e0', 'important');
-                        if (window._zigmaDark) {
-                            nav.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
-                        } else {
-                            nav.style.removeProperty('filter');
-                        }
-                        nav.querySelectorAll('a, button').forEach(tab => {
-                            tab.style.setProperty('width', '100%', 'important');
-                            tab.style.setProperty('min-width', '0', 'important');
-                            tab.style.setProperty('padding', '4px 2px', 'important');
-                            tab.style.setProperty('font-size', '11px', 'important');
-                            tab.style.setProperty('justify-content', 'center', 'important');
-                            tab.style.setProperty('text-align', 'center', 'important');
-                        });
-                    });
-
-
                     const mainEl = document.querySelector('main');
                     if (mainEl) {
                         mainEl.style.setProperty('padding-bottom', '116px', 'important');
@@ -902,7 +883,7 @@ class MainActivity : Activity() {
             statusHandler.postDelayed(statusPoller!!, 1000)
         }
     }
-    
+
     private fun detectLocalSubnet(): String? {
         try {
             val interfaces = NetworkInterface.getNetworkInterfaces()
@@ -917,9 +898,9 @@ class MainActivity : Activity() {
                         if (ip.startsWith("192.168.") || ip.startsWith("10.") || ip.startsWith("172.")) {
                             val parts = ip.split(".")
                             if (parts.size == 4) {
-                                val a = parts.get(0)
-                                val b = parts.get(1)
-                                val c = parts.get(2)
+                                val a = parts[0]
+                                val b = parts[1]
+                                val c = parts[2]
                                 return "$a.$b.$c"
                             }
                         }
