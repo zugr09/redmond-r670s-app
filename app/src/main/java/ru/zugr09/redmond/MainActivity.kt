@@ -733,8 +733,10 @@ class MainActivity : Activity() {
                     }
                     document.querySelectorAll('main, header, dialog').forEach(box => {
                         if (window._zigmaDark) {
+                            box.style.setProperty('background-color', '#ffffff', 'important');
                             box.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
                         } else {
+                            box.style.removeProperty('background-color');
                             box.style.removeProperty('filter');
                         }
                     });
@@ -753,13 +755,23 @@ class MainActivity : Activity() {
                         nav.style.setProperty('bottom', '0', 'important');
                         nav.style.setProperty('left', '0', 'important');
                         nav.style.setProperty('right', '0', 'important');
+                        nav.style.setProperty('width', '100vw', 'important');
+                        nav.style.setProperty('display', 'flex', 'important');
+                        nav.style.setProperty('flex-wrap', 'nowrap', 'important');
+                        nav.style.setProperty('justify-content', 'space-around', 'important');
+                        nav.style.setProperty('align-items', 'center', 'important');
+                        nav.style.setProperty('padding', '6px 2px', 'important');
+                        nav.style.setProperty('box-sizing', 'border-box', 'important');
                         nav.style.setProperty('z-index', '9999', 'important');
+                        nav.style.setProperty('background-color', '#ffffff', 'important');
+                        nav.style.setProperty('border-top', '1px solid #e0e0e0', 'important');
                         if (window._zigmaDark) {
                             nav.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
                         } else {
                             nav.style.removeProperty('filter');
                         }
                     });
+
                     const mainEl = document.querySelector('main');
                     if (mainEl) {
                         mainEl.style.setProperty('padding-bottom', '84px', 'important');
