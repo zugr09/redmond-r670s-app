@@ -666,20 +666,48 @@ class MainActivity : Activity() {
                 });
 
                 const applyMobileLayout = () => {
+                    const isNarrow = window.innerWidth < 520;
                     const h1 = document.querySelector('main h1');
-                    if (h1 && h1.parentElement) {
-                        h1.parentElement.style.setProperty('display', 'flex', 'important');
-                        h1.parentElement.style.setProperty('flex-direction', 'column', 'important');
-                        h1.parentElement.style.setProperty('align-items', 'flex-start', 'important');
-                        h1.parentElement.style.setProperty('gap', '8px', 'important');
+                    if (h1) {
+                        if (isNarrow) h1.style.setProperty('font-size', '24px', 'important');
+                        else h1.style.removeProperty('font-size');
+                        if (h1.parentElement) {
+                            h1.parentElement.style.setProperty('display', 'flex', 'important');
+                            h1.parentElement.style.setProperty('flex-direction', 'column', 'important');
+                            h1.parentElement.style.setProperty('align-items', 'flex-start', 'important');
+                            h1.parentElement.style.setProperty('gap', '6px', 'important');
+                        }
+                    }
+                    const hdrBar = document.querySelector('header > div, header nav, header');
+                    if (hdrBar && isNarrow) {
+                        hdrBar.style.setProperty('gap', '4px', 'important');
                     }
                     document.querySelectorAll('header a, header button, header span, header div').forEach(el => {
                         const t = (el.innerText || '').trim();
-                        if (t.length > 0 && t.length <= 24 && el.children.length === 0) {
+                        if (t.length > 0 && t.length <= 26 && el.children.length === 0) {
                             el.style.setProperty('white-space', 'nowrap', 'important');
                             el.style.setProperty('flex-shrink', '0', 'important');
+                            if (isNarrow) {
+                                el.style.setProperty('font-size', '9.5px', 'important');
+                                el.style.setProperty('padding-left', '5px', 'important');
+                                el.style.setProperty('padding-right', '5px', 'important');
+                            } else {
+                                el.style.removeProperty('font-size');
+                                el.style.removeProperty('padding-left');
+                                el.style.removeProperty('padding-right');
+                            }
                         }
                     });
+                    document.querySelectorAll('nav a, nav button, footer a, footer button').forEach(tab => {
+                        if (isNarrow) {
+                            tab.style.setProperty('font-size', '10px', 'important');
+                            tab.style.setProperty('padding', '4px 1px', 'important');
+                        } else {
+                            tab.style.removeProperty('font-size');
+                            tab.style.removeProperty('padding');
+                        }
+                    });
+
                 
                     const firstStat = document.querySelector('.stat');
                     if (firstStat && firstStat.parentElement) {
