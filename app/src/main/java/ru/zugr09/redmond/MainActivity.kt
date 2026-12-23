@@ -791,15 +791,16 @@ class MainActivity : Activity() {
                     if (mainEl) {
                         mainEl.style.setProperty('padding-bottom', '84px', 'important');
                     }
+                    if (!window._navScrollBound) {
+                        window._navScrollBound = true;
+                        window.addEventListener('scroll', syncThemeAndLayout, { passive: true });
+                        window.addEventListener('resize', syncThemeAndLayout, { passive: true });
+                    }
                     if (typeof window._applyMobileLayout === 'function') {
                         window._applyMobileLayout();
                     }
                 };
 
-                    if (typeof window._applyMobileLayout === 'function') {
-                        window._applyMobileLayout();
-                    }
-                };
 
                 const checkLinkState = () => {
                     const txt = (document.body ? document.body.innerText : '').toLowerCase();
