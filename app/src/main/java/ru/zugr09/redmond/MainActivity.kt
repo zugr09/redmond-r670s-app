@@ -731,7 +731,8 @@ class MainActivity : Activity() {
                         body.style.removeProperty('filter');
                         body.style.setProperty('background-color', window._zigmaDark ? '#000000' : '#ffffff', 'important');
                     }
-                    document.querySelectorAll('main, header, dialog').forEach(box => {
+                    Array.from(document.body ? document.body.children : []).forEach(box => {
+                        if (box.matches('nav, footer, script, style')) return;
                         if (window._zigmaDark) {
                             box.style.setProperty('background-color', '#ffffff', 'important');
                             box.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
@@ -739,9 +740,9 @@ class MainActivity : Activity() {
                             box.style.removeProperty('background-color');
                             box.style.removeProperty('filter');
                         }
-                    });
-                    document.querySelectorAll('img, canvas, svg').forEach(media => {
-                        if (window._zigmaDark && media.closest('main, header, dialog, nav, footer')) {
+                    }); 
+                document.querySelectorAll('img, canvas, svg').forEach(media => {
+                        if (window._zigmaDark) {
                             media.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
                         } else {
                             media.style.removeProperty('filter');
@@ -756,11 +757,10 @@ class MainActivity : Activity() {
                         nav.style.setProperty('left', '0', 'important');
                         nav.style.setProperty('right', '0', 'important');
                         nav.style.setProperty('width', '100vw', 'important');
-                        nav.style.setProperty('display', 'flex', 'important');
-                        nav.style.setProperty('flex-wrap', 'nowrap', 'important');
-                        nav.style.setProperty('justify-content', 'space-around', 'important');
-                        nav.style.setProperty('align-items', 'center', 'important');
-                        nav.style.setProperty('padding', '6px 2px', 'important');
+                        nav.style.setProperty('display', 'grid', 'important');
+                        nav.style.setProperty('grid-template-columns', 'repeat(3, minmax(0, 1fr))', 'important');
+                        nav.style.setProperty('gap', '4px', 'important');
+                        nav.style.setProperty('padding', '6px 8px', 'important');
                         nav.style.setProperty('box-sizing', 'border-box', 'important');
                         nav.style.setProperty('z-index', '9999', 'important');
                         nav.style.setProperty('background-color', '#ffffff', 'important');
@@ -770,7 +770,16 @@ class MainActivity : Activity() {
                         } else {
                             nav.style.removeProperty('filter');
                         }
+                        nav.querySelectorAll('a, button').forEach(tab => {
+                            tab.style.setProperty('width', '100%', 'important');
+                            tab.style.setProperty('min-width', '0', 'important');
+                            tab.style.setProperty('padding', '4px 2px', 'important');
+                            tab.style.setProperty('font-size', '11px', 'important');
+                            tab.style.setProperty('justify-content', 'center', 'important');
+                            tab.style.setProperty('text-align', 'center', 'important');
+                        });
                     });
+
 
                     const mainEl = document.querySelector('main');
                     if (mainEl) {
