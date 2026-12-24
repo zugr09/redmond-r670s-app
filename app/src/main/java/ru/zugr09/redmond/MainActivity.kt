@@ -698,149 +698,178 @@ class MainActivity : Activity() {
     }
 
     private fun applyNativeStyle() {
-        val darkCss = if (darkWebMode) """
-            :root, html, body {
+        val oledCss = if (darkWebMode) """
+            :root {
                 color-scheme: only light !important;
+                --paper: #000000 !important;
+                --white: #0c0d0c !important;
+                --ink: #e8eaed !important;
+                --muted: #9aa0a6 !important;
+                --green: #4caf50 !important;
+                --soft-green: #142416 !important;
+                --line: #222624 !important;
+                --shadow: none !important;
+            }
+            html, body, main, .page, .map-stage, .map-empty {
                 background-color: #000000 !important;
+                color: #e8eaed !important;
             }
-            html {
-                filter: invert(1) hue-rotate(180deg) !important;
+            .sidebar {
+                background: rgba(10, 12, 11, 0.96) !important;
+                border-top: 1px solid #222624 !important;
             }
-            img, canvas, svg, video {
-                filter: invert(1) hue-rotate(180deg) !important;
+            .nav-item {
+                color: #9aa0a6 !important;
+            }
+            .nav-item.active {
+                background: #172b1b !important;
+                color: #4caf50 !important;
+            }
+            .stats-row, .map-panel, .robot-card, .settings-card, .schedule-row,
+            .activity-list, .saved-map-card, .external-cron-entry, dialog {
+                background: #0c0d0c !important;
+                border-color: #222624 !important;
+                color: #e8eaed !important;
+            }
+            .next-routine, .schedule-banner, .robot-summary, .recent-event,
+            .secondary-controls button, .stat-icon, .tiny-badge, .mode-badge,
+            .saved-map-preview, .cron-details pre, .room-chip {
+                background: #141715 !important;
+                border-color: #262b28 !important;
+                color: #d2d7d3 !important;
+            }
+            .zoom-control button, .field input, .field select, #map-view,
+            #zone-restriction, #voice-search, .day-picker button {
+                background: #141715 !important;
+                border-color: #2c322f !important;
+                color: #e8eaed !important;
+            }
+            .map-instruction, #map-coordinates {
+                background: rgba(18, 22, 20, 0.92) !important;
+                border-color: #2c322f !important;
+                color: #9aa0a6 !important;
             }
         """.trimIndent() else """
-            :root, html, body {
+            :root {
                 color-scheme: only light !important;
-                background-color: #ffffff !important;
-            }
-            html {
-                filter: none !important;
             }
         """.trimIndent()
 
         val css = """
-            $darkCss
+            $oledCss
 
-            html {
+            html, body {
                 max-width: 100vw !important;
                 overflow-x: clip !important;
-            }
-            body {
-                max-width: 100vw !important;
                 margin: 0 !important;
             }
-            main {
-                display: flex !important;
+
+            /* Фикс шапки и длинных русских надписей (убираем наезд друг на друга) */
+            .topbar {
+                height: auto !important;
+                min-height: 46px !important;
+                padding: 8px 0 !important;
+                gap: 8px !important;
+                flex-wrap: wrap !important;
+            }
+            .breadcrumb {
+                white-space: normal !important;
+                line-height: 1.3 !important;
+            }
+            .page {
+                padding-top: 14px !important;
+            }
+            .page-heading {
                 flex-direction: column !important;
-                gap: 12px !important;
-                padding-bottom: 125px !important;
+                align-items: flex-start !important;
+                gap: 8px !important;
+                margin-bottom: 14px !important;
+            }
+            .page-heading h1 {
+                font-size: 24px !important;
+                line-height: 1.2 !important;
+                margin: 4px 0 !important;
+                word-break: break-word !important;
+            }
+            .robot-summary {
+                margin-top: 2px !important;
+                white-space: normal !important;
+                line-height: 1.3 !important;
+                font-size: 11px !important;
+                width: 100% !important;
             }
 
-            /* 0. Заголовок и хлебные крошки всегда самые первые */
-            main > header, main > div:first-child {
-                order: 0 !important;
-            }
-
-            /* 1. Карточки состояния (заряд, площадь, время) — сеткой 2x2 сразу после заголовка */
-            .stats-grid, main > div:has(> .stat), main > section:has(> .stat) {
-                order: 1 !important;
+            /* 1. Карточки состояния (заряд, площадь, время, Wi-Fi) — сетка 2x2 */
+            .stats-row {
                 display: grid !important;
                 grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-                gap: 8px !important;
-                width: 100% !important;
+                margin-bottom: 14px !important;
             }
             .stat {
-                min-width: 0 !important;
-                overflow-wrap: break-word !important;
+                min-height: 76px !important;
+                padding: 12px 14px !important;
+            }
+            .stat-label {
+                white-space: normal !important;
+                line-height: 1.2 !important;
+                font-size: 10px !important;
+            }
+            .stat-value {
+                font-size: 21px !important;
             }
 
-            /* 2. Контейнер управления и карты */
+            /* 2. Порядок блоков на главной вкладке: Управление -> Карта -> Расписание */
             .control-layout {
-                order: 2 !important;
                 display: flex !important;
                 flex-direction: column !important;
-                gap: 12px !important;
-                width: 100% !important;
+                gap: 14px !important;
             }
-
-            /* Растворяем правую колонку, чтобы управлять порядком карточек внутри .control-layout */
-            .control-layout > .right-column,
-            .control-layout > aside.right-column {
+            .control-layout > .right-column {
                 display: contents !important;
             }
-
-            /* Внутри .control-layout: сначала управление роботом (.robot-card) */
             .control-layout .robot-card {
                 order: 1 !important;
                 width: 100% !important;
-                max-width: 100% !important;
-                box-sizing: border-box !important;
             }
-
-            /* Затем карта (.map-panel) */
             .control-layout > .map-panel {
                 order: 2 !important;
                 width: 100% !important;
-                max-width: 100% !important;
-                box-sizing: border-box !important;
             }
-
-            /* Затем следующая уборка и заметки */
-            .control-layout > .right-column > *:not(.robot-card),
-            .control-layout > aside.right-column > *:not(.robot-card) {
+            .control-layout > .right-column > .next-routine {
                 order: 3 !important;
                 width: 100% !important;
-                max-width: 100% !important;
-                box-sizing: border-box !important;
             }
-
-            /* Нижние 6 вкладок: сетка 3x2 */
-            footer nav, footer > div, .bottom-nav, .mobile-nav, body > nav:last-of-type {
-                display: grid !important;
-                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-                gap: 4px !important;
+            .control-layout > .right-column > .local-note {
+                order: 4 !important;
                 width: 100% !important;
             }
-            footer a, footer button, .bottom-nav a, .bottom-nav button, .mobile-nav a, .mobile-nav button, body > nav:last-of-type a, body > nav:last-of-type button {
-                display: flex !important;
-                flex-direction: column !important;
-                align-items: center !important;
-                justify-content: center !important;
-                text-align: center !important;
-                white-space: normal !important;
-                word-break: break-word !important;
-                line-height: 1.15 !important;
-                font-size: 10.5px !important;
-                padding: 5px 3px !important;
-                min-height: 36px !important;
-                min-width: 0 !important;
-                pointer-events: auto !important;
-                cursor: pointer !important;
-            }
 
-            /* Адаптация длинных русских заголовков в шапке */
-            @media (max-width: 520px) {
-                main h1 {
-                    font-size: 22px !important;
-                    line-height: 1.2 !important;
-                    word-break: break-word !important;
+            /* 3. Нижняя панель навигации (.sidebar) — сетка 3x2, перенос длинных русских слов */
+            @media (max-width: 700px) {
+                :root { --mobile-nav-height: 112px !important; }
+                .sidebar {
+                    height: var(--mobile-nav-height) !important;
+                    padding: 6px 8px !important;
+                    z-index: 999 !important;
                 }
-                div:has(> h1) {
-                    display: flex !important;
-                    flex-direction: column !important;
-                    align-items: flex-start !important;
-                    gap: 6px !important;
-                }
-                header {
-                    flex-wrap: wrap !important;
+                .sidebar nav {
+                    display: grid !important;
+                    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
                     gap: 4px !important;
+                    width: 100% !important;
                 }
-                header a, header button, header span {
+                .sidebar .nav-item {
+                    width: 100% !important;
+                    min-height: 46px !important;
+                    padding: 4px 4px !important;
+                    font-size: 10.5px !important;
+                    line-height: 1.15 !important;
                     white-space: normal !important;
-                    line-height: 1.2 !important;
-                    font-size: 10px !important;
-                    padding: 3px 6px !important;
+                    text-align: center !important;
+                    justify-content: center !important;
+                }
+                main {
+                    padding: 0 14px 130px 14px !important;
                 }
             }
         """.trimIndent().replace("\n", " ").replace("'", "\\'")
@@ -865,37 +894,26 @@ class MainActivity : Activity() {
         """.trimIndent()
         webView.evaluateJavascript(js, null)
     }
-
-
+    
     private fun injectAutoLoginAndReadName() {
         applyNativeStyle()
         val savedPass = prefs.getString("saved_pass", "") ?: ""
         val escapedPass = savedPass.replace("\\", "\\\\").replace("'", "\\'")
         val sysLang = Locale.getDefault().language.lowercase()
-        val targetLang = if (sysLang in listOf("ru", "en", "es", "fr")) sysLang else "en"
+        val targetLang = if (sysLang in listOf("ru", "en", "es", "de")) sysLang else "en"
 
         val js = """
             (function(){
                 const pass = '$escapedPass';
                 const targetLang = '$targetLang';
 
+                // Автовыбор языка по ключу zigma-language из i18n.js
                 try {
-                    if (!window._zigmaLangApplied) {
-                        window._zigmaLangApplied = true;
-                        const savedWebLang = localStorage.getItem('zigma_lang') || localStorage.getItem('lang') || localStorage.getItem('locale');
-                        if (!savedWebLang) {
-                            const langSelect = document.querySelector('select[id*="lang"], select[name*="lang"], header select');
-                            if (langSelect && langSelect.value !== targetLang) {
-                                langSelect.value = targetLang;
-                                langSelect.dispatchEvent(new Event('change', { bubbles: true }));
-                            } else {
-                                const langBtn = Array.from(document.querySelectorAll('header button, header a')).find(el => {
-                                    const t = (el.innerText || '').trim().toLowerCase();
-                                    return t === targetLang || (targetLang === 'ru' && t === 'рус');
-                                });
-                                if (langBtn) langBtn.click();
-                            }
-                        }
+                    const currentLang = localStorage.getItem('zigma-language');
+                    if (!currentLang && targetLang !== 'en') {
+                        localStorage.setItem('zigma-language', targetLang);
+                        location.reload();
+                        return '';
                     }
                 } catch (e) {}
 
@@ -978,6 +996,7 @@ class MainActivity : Activity() {
 
         startStatusPoller()
     }
+
     private fun startStatusPoller() {
         if (statusPoller != null) return
         statusPoller = object : Runnable {
