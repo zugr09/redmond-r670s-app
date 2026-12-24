@@ -966,12 +966,6 @@ class MainActivity : Activity() {
                 }
 
                 window._zigmaTick = () => {
-                    const st = document.getElementById('zigma-mobile-style');
-                    if (!st) {
-                        window._needStyleReinject = true;
-                    } else if (document.body && st.parentNode !== document.body) {
-                        document.body.appendChild(st);
-                    }
                     const dialog = document.getElementById('access-dialog');
                     const pwdInput = document.getElementById('access-key') || document.querySelector('input[type="password"]');
                     const form = document.getElementById('access-form');
@@ -1015,13 +1009,8 @@ class MainActivity : Activity() {
         if (statusPoller != null) return
         statusPoller = object : Runnable {
             override fun run() {
-                webView.evaluateJavascript("window._needStyleReinject ? 'reinject' : (window._zigmaLinkState || 'wait')") { raw ->
+                webView.evaluateJavascript("window._zigmaLinkState || 'wait'") { raw ->
                     val state = raw?.trim('"') ?: "wait"
-                    if (state == "reinject") {
-                        webView.evaluateJavascript("window._needStyleReinject = false;", null)
-                        applyNativeStyle()
-                        return@evaluateJavascript
-                    }
                     val baseLabel = statusText.text.toString()
                         .substringAfter(" · ", statusText.text.toString())
                     when (state) {
