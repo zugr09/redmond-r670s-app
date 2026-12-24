@@ -933,51 +933,37 @@ class MainActivity : Activity() {
                     }
                 } catch (e) {}
 
-                const checkLinkState = () => {
-                    const topbar = document.querySelector('.topbar');
-                    const pillTxt = (topbar ? topbar.textContent : '').toLowerCase();
-                    const txt = (pillTxt + ' ' + (document.body ? document.body.textContent : '')).toLowerCase();
-                    if (!txt.trim()) return 'wait';
-                    if (
-                        txt.includes('нет свежих данных') ||
-                        txt.includes('no recent agent data') ||
-                        txt.includes('отключен') ||
-                        txt.includes('офлайн') ||
-                        txt.includes('offline') ||
-                        txt.includes('disconnected') ||
-                        txt.includes('не в сети')
-                    ) {
-                        return 'offline';
-                    }
-                    if (
-                        txt.includes('устаревш') ||
-                        txt.includes('stale data') ||
-                        txt.includes('state is old') ||
-                        txt.includes('кэширован') ||
-                        txt.includes('cached')
-                    ) {
-                        return 'sleep';
-                    }
-                    if (
-                        txt.includes('онлайн') ||
-                        txt.includes('online') ||
-                        txt.includes('подключ') ||
-                        txt.includes('connected') ||
-                        txt.includes('локальный агент') ||
-                        txt.includes('локальный клиент') ||
-                        txt.includes('local agent') ||
-                        txt.includes('local client') ||
-                        txt.includes('на базе') ||
-                        txt.includes('at the dock') ||
-                        txt.includes('готов') ||
-                        txt.includes('ready') ||
-                        txt.includes('уборка') ||
-                        txt.includes('cleaning')
-                    ) {
-                        return 'online';
-                    }
-                    return 'wait';
+                window._zigmaLinkState = 'online';
+                const pollRealLink = () => {
+                    const pingUrl = window.location.origin + '/?ping=' + Date.now();
+                    fetch(pingUrl, { cache: 'no-store' })
+                        .then(r => {
+                            if (!r.ok && r.status !== 401) {
+                                window._zigmaLinkState = 'offline';
+                                return;
+                            }
+                            const warn = document.querySelector('.robot-summary, .stale-banner, .warning');
+                            const wTxt = (warn ? warn.innerText : '').toLowerCase();
+                            if (
+                                wTxt.includes('устаревш') ||
+                                wTxt.includes('кэширован') ||
+                                wTxt.includes('stale') ||
+                                wTxt.includes('cached') ||
+                                wTxt.includes('old')
+                            ) {
+                                window._zigmaLinkState = 'sleep';
+                            } else {
+                                window._zigmaLinkState = 'online';
+                            }
+                        })
+                        .catch(() => {
+                            window._zigmaLinkState = 'offline';
+                        });
                 };
+                pollRealLink();
+                if (!window._netWatcher) {
+                    window._netWatcher = setInterval(pollRealLink, 3000);
+                }
 
                 window._zigmaTick = () => {
                     const st = document.getElementById('zigma-mobile-style');
@@ -1004,7 +990,6 @@ class MainActivity : Activity() {
                             }, 150);
                         }
                     }
-                    window._zigmaLinkState = checkLinkState();
                 };
 
                 window._zigmaTick();
