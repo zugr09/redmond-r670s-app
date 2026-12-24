@@ -799,7 +799,7 @@ class MainActivity : Activity() {
                 padding: 6px 0 !important;
                 gap: 8px !important;
             }
-            html body .topbar .status-pill {
+            html body .topbar > *:not(.breadcrumb) {Ф
                 display: none !important;
             }
             html body .breadcrumb {
@@ -974,7 +974,8 @@ class MainActivity : Activity() {
                         txt.includes('готов') ||
                         txt.includes('ready') ||
                         txt.includes('уборка') ||
-                        txt.includes('cleaning')
+                        txt.includes('cleaning') ||
+                        document.querySelector('.stats-row .stat-value')
                     ) {
                         return 'online';
                     }
