@@ -872,8 +872,10 @@ class MainActivity : Activity() {
                     padding: 0 14px 130px 14px !important;
                 }
             }
-        """.trimIndent().replace("\n", " ").replace("'", "\\'")
+            
+        """.trimIndent()
 
+        val quotedCss = org.json.JSONObject.quote(css)
         val js = """
             (function(){
                 let meta = document.querySelector('meta[name="color-scheme"]');
@@ -887,14 +889,14 @@ class MainActivity : Activity() {
                 if (!styleTag) {
                     styleTag = document.createElement('style');
                     styleTag.id = 'zigma-mobile-style';
-                    (document.head || document.documentElement).appendChild(styleTag);
                 }
-                styleTag.textContent = '$css';
+                styleTag.textContent = $quotedCss;
+                (document.body || document.head || document.documentElement).appendChild(styleTag);
             })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
     }
-    
+  
     private fun injectAutoLoginAndReadName() {
         applyNativeStyle()
         val savedPass = prefs.getString("saved_pass", "") ?: ""
