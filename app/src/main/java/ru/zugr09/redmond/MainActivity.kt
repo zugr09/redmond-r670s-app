@@ -799,7 +799,7 @@ class MainActivity : Activity() {
                 padding: 6px 0 !important;
                 gap: 8px !important;
             }
-            html body .topbar > *:not(.breadcrumb) {Ф
+            html body .topbar > *:not(.breadcrumb) {
                 display: none !important;
             }
             html body .breadcrumb {
