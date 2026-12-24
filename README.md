@@ -63,7 +63,7 @@
 
 # Zigma Spark Free — Android App (OLED)
 
-A convenient native Android client for local and remote control of robot vacuums running the open-source [Zigma Spark Free](https://github.com/bultza/zigma-spark-980-free) firmware (**Redmond RV-R670S**, **Zigma Spark 980**, **OKAMI U100 Plus**, **RoboJet X-One**, and compatible models).
+A convenient native Android client for local and remote control of robot vacuums running the open-source [Zigma-Spark-980-Free](https://github.com/bultza/zigma-spark-980-free) firmware (**Redmond RV-R670S**, **Zigma Spark 980**, **OKAMI U100 Plus**, **RoboJet X-One**, and compatible models).
 
 ---
 
