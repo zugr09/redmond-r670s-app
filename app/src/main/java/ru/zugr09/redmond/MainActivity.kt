@@ -795,15 +795,19 @@ class MainActivity : Activity() {
 
             html body .topbar {
                 height: auto !important;
-                min-height: 46px !important;
-                padding: 8px 0 !important;
+                min-height: 36px !important;
+                padding: 6px 0 !important;
                 gap: 8px !important;
-                flex-wrap: wrap !important;
+            }
+            html body .topbar .status-pill {
+                display: none !important;
             }
             html body .breadcrumb {
                 white-space: normal !important;
                 line-height: 1.3 !important;
+                width: 100% !important;
             }
+
             html body .page {
                 padding-top: 14px !important;
             }
@@ -932,35 +936,45 @@ class MainActivity : Activity() {
                 } catch (e) {}
 
                 const checkLinkState = () => {
-                    const txt = (document.body ? document.body.innerText : '').toLowerCase();
-                    if (!txt) return 'wait';
+                    const pill = document.querySelector('.status-pill, .agent-status, [data-i18n*="agent"], [data-i18n*="status"]');
+                    const pillTxt = (pill ? pill.innerText : '').toLowerCase();
+                    const txt = (pillTxt + ' ' + (document.body ? document.body.innerText : '')).toLowerCase();
+                    if (!txt.trim()) return 'wait';
                     if (
-                        txt.includes('нет свежих данных от агента') ||
+                        txt.includes('нет свежих данных') ||
                         txt.includes('no recent agent data') ||
-                        txt.includes('отключено') ||
-                        txt.includes('disconnected')
+                        txt.includes('отключен') ||
+                        txt.includes('офлайн') ||
+                        txt.includes('offline') ||
+                        txt.includes('disconnected') ||
+                        txt.includes('не в сети')
                     ) {
                         return 'offline';
                     }
                     if (
-                        txt.includes('устаревшие данные') ||
+                        txt.includes('устаревш') ||
                         txt.includes('stale data') ||
-                        txt.includes('данные о состоянии устарели') ||
-                        txt.includes('state is old')
+                        txt.includes('state is old') ||
+                        txt.includes('кэширован') ||
+                        txt.includes('cached')
                     ) {
                         return 'sleep';
                     }
                     if (
-                        txt.includes('агент подключён') ||
-                        txt.includes('agent connected') ||
+                        txt.includes('онлайн') ||
+                        txt.includes('online') ||
+                        txt.includes('подключ') ||
+                        txt.includes('connected') ||
                         txt.includes('локальный агент') ||
+                        txt.includes('локальный клиент') ||
                         txt.includes('local agent') ||
+                        txt.includes('local client') ||
                         txt.includes('на базе') ||
                         txt.includes('at the dock') ||
-                        txt.includes('готов к запуску') ||
-                        txt.includes('ready to start') ||
-                        txt.includes('идёт уборка') ||
-                        txt.includes('cleaning in progress')
+                        txt.includes('готов') ||
+                        txt.includes('ready') ||
+                        txt.includes('уборка') ||
+                        txt.includes('cleaning')
                     ) {
                         return 'online';
                     }
