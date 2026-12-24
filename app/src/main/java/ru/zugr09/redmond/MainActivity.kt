@@ -699,25 +699,23 @@ class MainActivity : Activity() {
 
     private fun applyNativeStyle() {
         val darkCss = if (darkWebMode) """
-            :root { color-scheme: light !important; }
-            html, body {
+            :root, html, body {
+                color-scheme: only light !important;
                 background-color: #000000 !important;
             }
-            body > *:not(script):not(style):not(footer):not(.bottom-nav):not(.mobile-nav) {
-                background-color: #ffffff !important;
+            html {
                 filter: invert(1) hue-rotate(180deg) !important;
             }
-            footer, .bottom-nav, .mobile-nav, nav[aria-label*="Bottom"], body > nav:last-of-type {
-                background-color: #ffffff !important;
-                filter: invert(1) hue-rotate(180deg) !important;
-            }
-            img, canvas, svg {
+            img, canvas, svg, video {
                 filter: invert(1) hue-rotate(180deg) !important;
             }
         """.trimIndent() else """
-            :root { color-scheme: light !important; }
-            html, body {
+            :root, html, body {
+                color-scheme: only light !important;
                 background-color: #ffffff !important;
+            }
+            html {
+                filter: none !important;
             }
         """.trimIndent()
 
@@ -733,34 +731,46 @@ class MainActivity : Activity() {
                 margin: 0 !important;
             }
             main {
-                padding-bottom: 120px !important;
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 12px !important;
+                padding-bottom: 125px !important;
             }
 
-            /* Сетка 2x2 для карточек показателей */
-            .stats-grid, div:has(> .stat) {
+            /* 0. Заголовок и хлебные крошки всегда самые первые */
+            main > header, main > div:first-child {
+                order: 0 !important;
+            }
+
+            /* 1. Карточки состояния (заряд, площадь, время) — сеткой 2x2 сразу после заголовка */
+            .stats-grid, main > div:has(> .stat), main > section:has(> .stat) {
+                order: 1 !important;
                 display: grid !important;
                 grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
                 gap: 8px !important;
+                width: 100% !important;
             }
             .stat {
                 min-width: 0 !important;
                 overflow-wrap: break-word !important;
             }
 
-            /* Вертикальный столбик на главной вкладке */
+            /* 2. Контейнер управления и карты */
             .control-layout {
+                order: 2 !important;
                 display: flex !important;
                 flex-direction: column !important;
                 gap: 12px !important;
+                width: 100% !important;
             }
 
-            /* Растворяем правую колонку, чтобы управлять порядком карточек */
+            /* Растворяем правую колонку, чтобы управлять порядком карточек внутри .control-layout */
             .control-layout > .right-column,
             .control-layout > aside.right-column {
                 display: contents !important;
             }
 
-            /* 1. Управление роботом */
+            /* Внутри .control-layout: сначала управление роботом (.robot-card) */
             .control-layout .robot-card {
                 order: 1 !important;
                 width: 100% !important;
@@ -768,7 +778,7 @@ class MainActivity : Activity() {
                 box-sizing: border-box !important;
             }
 
-            /* 2. Карта */
+            /* Затем карта (.map-panel) */
             .control-layout > .map-panel {
                 order: 2 !important;
                 width: 100% !important;
@@ -776,7 +786,7 @@ class MainActivity : Activity() {
                 box-sizing: border-box !important;
             }
 
-            /* 3. Следующая уборка и заметки */
+            /* Затем следующая уборка и заметки */
             .control-layout > .right-column > *:not(.robot-card),
             .control-layout > aside.right-column > *:not(.robot-card) {
                 order: 3 !important;
@@ -785,18 +795,7 @@ class MainActivity : Activity() {
                 box-sizing: border-box !important;
             }
 
-            /* Нижние 6 вкладок: жёстко фиксируем внизу экрана сеткой 3x2 */
-            footer, .bottom-nav, .mobile-nav, body > nav:last-of-type {
-                position: fixed !important;
-                bottom: 0 !important;
-                left: 0 !important;
-                right: 0 !important;
-                width: 100% !important;
-                z-index: 9999 !important;
-                box-sizing: border-box !important;
-                padding: 6px 6px 8px 6px !important;
-                border-top: 1px solid rgba(128, 128, 128, 0.25) !important;
-            }
+            /* Нижние 6 вкладок: сетка 3x2 */
             footer nav, footer > div, .bottom-nav, .mobile-nav, body > nav:last-of-type {
                 display: grid !important;
                 grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -848,12 +847,13 @@ class MainActivity : Activity() {
 
         val js = """
             (function(){
-                if (!document.querySelector('meta[name="color-scheme"]')) {
-                    const meta = document.createElement('meta');
+                let meta = document.querySelector('meta[name="color-scheme"]');
+                if (!meta) {
+                    meta = document.createElement('meta');
                     meta.name = 'color-scheme';
-                    meta.content = 'light';
                     (document.head || document.documentElement).appendChild(meta);
                 }
+                meta.content = 'only light';
                 let styleTag = document.getElementById('zigma-mobile-style');
                 if (!styleTag) {
                     styleTag = document.createElement('style');
@@ -865,6 +865,7 @@ class MainActivity : Activity() {
         """.trimIndent()
         webView.evaluateJavascript(js, null)
     }
+
 
     private fun injectAutoLoginAndReadName() {
         applyNativeStyle()
