@@ -710,41 +710,45 @@ class MainActivity : Activity() {
                 --line: #222624 !important;
                 --shadow: none !important;
             }
-            html, body, main, .page, .map-stage, .map-empty {
+            html, html body, html body main, html body .page, html body .map-stage, html body .map-empty {
                 background-color: #000000 !important;
+                background: #000000 !important;
                 color: #e8eaed !important;
             }
-            .sidebar {
+            html body .sidebar {
                 background: rgba(10, 12, 11, 0.96) !important;
                 border-top: 1px solid #222624 !important;
             }
-            .nav-item {
+            html body .nav-item {
                 color: #9aa0a6 !important;
             }
-            .nav-item.active {
+            html body .nav-item.active {
                 background: #172b1b !important;
                 color: #4caf50 !important;
             }
-            .stats-row, .map-panel, .robot-card, .settings-card, .schedule-row,
-            .activity-list, .saved-map-card, .external-cron-entry, dialog {
+            html body .stats-row, html body .map-panel, html body .robot-card,
+            html body .settings-card, html body .schedule-row, html body .activity-list,
+            html body .saved-map-card, html body .external-cron-entry, html body dialog {
                 background: #0c0d0c !important;
                 border-color: #222624 !important;
                 color: #e8eaed !important;
             }
-            .next-routine, .schedule-banner, .robot-summary, .recent-event,
-            .secondary-controls button, .stat-icon, .tiny-badge, .mode-badge,
-            .saved-map-preview, .cron-details pre, .room-chip {
+            html body .next-routine, html body .schedule-banner, html body .robot-summary,
+            html body .recent-event, html body .secondary-controls button, html body .stat-icon,
+            html body .tiny-badge, html body .mode-badge, html body .saved-map-preview,
+            html body .cron-details pre, html body .room-chip {
                 background: #141715 !important;
                 border-color: #262b28 !important;
                 color: #d2d7d3 !important;
             }
-            .zoom-control button, .field input, .field select, #map-view,
-            #zone-restriction, #voice-search, .day-picker button {
+            html body .zoom-control button, html body .field input, html body .field select,
+            html body #map-view, html body #zone-restriction, html body #voice-search,
+            html body .day-picker button {
                 background: #141715 !important;
                 border-color: #2c322f !important;
                 color: #e8eaed !important;
             }
-            .map-instruction, #map-coordinates {
+            html body .map-instruction, html body #map-coordinates {
                 background: rgba(18, 22, 20, 0.92) !important;
                 border-color: #2c322f !important;
                 color: #9aa0a6 !important;
@@ -758,40 +762,39 @@ class MainActivity : Activity() {
         val css = """
             $oledCss
 
-            html, body {
+            html, html body {
                 max-width: 100vw !important;
                 overflow-x: clip !important;
                 margin: 0 !important;
             }
 
-            /* Фикс шапки и длинных русских надписей (убираем наезд друг на друга) */
-            .topbar {
+            html body .topbar {
                 height: auto !important;
                 min-height: 46px !important;
                 padding: 8px 0 !important;
                 gap: 8px !important;
                 flex-wrap: wrap !important;
             }
-            .breadcrumb {
+            html body .breadcrumb {
                 white-space: normal !important;
                 line-height: 1.3 !important;
             }
-            .page {
+            html body .page {
                 padding-top: 14px !important;
             }
-            .page-heading {
+            html body .page-heading {
                 flex-direction: column !important;
                 align-items: flex-start !important;
                 gap: 8px !important;
                 margin-bottom: 14px !important;
             }
-            .page-heading h1 {
+            html body .page-heading h1 {
                 font-size: 24px !important;
                 line-height: 1.2 !important;
                 margin: 4px 0 !important;
                 word-break: break-word !important;
             }
-            .robot-summary {
+            html body .robot-summary {
                 margin-top: 2px !important;
                 white-space: normal !important;
                 line-height: 1.3 !important;
@@ -799,66 +802,63 @@ class MainActivity : Activity() {
                 width: 100% !important;
             }
 
-            /* 1. Карточки состояния (заряд, площадь, время, Wi-Fi) — сетка 2x2 */
-            .stats-row {
+            html body .stats-row {
                 display: grid !important;
                 grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
                 margin-bottom: 14px !important;
             }
-            .stat {
+            html body .stat {
                 min-height: 76px !important;
                 padding: 12px 14px !important;
             }
-            .stat-label {
+            html body .stat-label {
                 white-space: normal !important;
                 line-height: 1.2 !important;
                 font-size: 10px !important;
             }
-            .stat-value {
+            html body .stat-value {
                 font-size: 21px !important;
             }
 
-            /* 2. Порядок блоков на главной вкладке: Управление -> Карта -> Расписание */
-            .control-layout {
+            html body .control-layout {
                 display: flex !important;
                 flex-direction: column !important;
                 gap: 14px !important;
             }
-            .control-layout > .right-column {
+            html body .control-layout > .right-column {
                 display: contents !important;
             }
-            .control-layout .robot-card {
+            html body .control-layout .robot-card {
                 order: 1 !important;
                 width: 100% !important;
             }
-            .control-layout > .map-panel {
+            html body .control-layout > .map-panel {
                 order: 2 !important;
                 width: 100% !important;
             }
-            .control-layout > .right-column > .next-routine {
+            html body .control-layout > .right-column > .next-routine {
                 order: 3 !important;
                 width: 100% !important;
             }
-            .control-layout > .right-column > .local-note {
+            html body .control-layout > .right-column > .local-note {
                 order: 4 !important;
                 width: 100% !important;
             }
 
-            /* 3. Нижняя панель навигации (.sidebar) — сетка 3x2, перенос длинных русских слов */
             @media (max-width: 700px) {
                 :root { --mobile-nav-height: 112px !important; }
-                .sidebar {
+                html body .sidebar {
                     height: var(--mobile-nav-height) !important;
                     padding: 6px 8px !important;
                     z-index: 999 !important;
                 }
-                .sidebar nav {
+                html body .sidebar nav {
                     display: grid !important;
                     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
                     gap: 4px !important;
                     width: 100% !important;
                 }
-                .sidebar .nav-item {
+                html body .sidebar .nav-item {
                     width: 100% !important;
                     min-height: 46px !important;
                     padding: 4px 4px !important;
@@ -868,11 +868,10 @@ class MainActivity : Activity() {
                     text-align: center !important;
                     justify-content: center !important;
                 }
-                main {
+                html body main {
                     padding: 0 14px 130px 14px !important;
                 }
             }
-            
         """.trimIndent()
 
         val quotedCss = org.json.JSONObject.quote(css)
@@ -956,8 +955,11 @@ class MainActivity : Activity() {
                 };
 
                 window._zigmaTick = () => {
-                    if (!document.getElementById('zigma-mobile-style')) {
+                    const st = document.getElementById('zigma-mobile-style');
+                    if (!st) {
                         window._needStyleReinject = true;
+                    } else if (document.body && st.parentNode !== document.body) {
+                        document.body.appendChild(st);
                     }
                     const dialog = document.getElementById('access-dialog');
                     const pwdInput = document.getElementById('access-key') || document.querySelector('input[type="password"]');
