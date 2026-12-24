@@ -974,8 +974,7 @@ class MainActivity : Activity() {
                         txt.includes('готов') ||
                         txt.includes('ready') ||
                         txt.includes('уборка') ||
-                        txt.includes('cleaning') ||
-                        document.querySelector('.stats-row .stat-value')
+                        txt.includes('cleaning')
                     ) {
                         return 'online';
                     }
