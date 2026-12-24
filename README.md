@@ -94,5 +94,5 @@ A convenient native Android client for local and remote control of robot vacuums
 * **How to wake up the robot:** while sleeping on the dock, the robot responds to a cleaning start command (the **"Start cleaning"** button). Tap it — within a couple of seconds, the controller will wake up, load fresh telemetry, and the top status will turn green **`● Online`** (after that, you can immediately pause or send the robot back to the dock).
 
 ---
-*Made for the community of robot vacuum owners running [Zigma Spark Free](https://github.com/bultza/zigma-spark-980-free) firmware.*
+*Made for the community of robot vacuum owners running [Zigma Free](https://github.com/bultza/zigma-spark-980-free) firmware.*
 
