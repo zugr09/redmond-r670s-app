@@ -45,3 +45,41 @@
 </details>
 
 *Сделано для сообщества владельцев роботов на прошивке [Zigma Free](https://github.com/bultza/zigma-spark-980-free).*
+
+
+---
+
+# Zigma Spark Free — Android App (OLED)
+
+A convenient native Android client for local and remote control of robot vacuums running the open-source [Zigma Spark Free](https://github.com/bultza/zigma-spark-980-free) firmware (**Redmond RV-R670S**, **Zigma Spark 980**, **OKAMI U100 Plus**, **RoboJet X-One**, and compatible models).
+
+---
+
+### ✨ Key Features
+
+* 🔍 **Local Network Auto-Discovery:** automatically finds your robot vacuum over Wi-Fi (port `8765`), and also supports external domains (KeenDNS / HTTPS) and reverse proxies with HTTP Basic Auth.
+* 🌑 **True Pitch-Black OLED Theme (`#000000`):** deep black background to save battery and prevent eye strain at night, plus an instant one-tap toggle to Light mode.
+* 📱 **Mobile-First Responsive Layout:** adapts the interface for comfortable one-handed use (compact 2×2 status summary → control card → cleaning map → schedule, and a 3×2 bottom navigation bar with zero overlap).
+* 🚦 **Live 3-Color Status Indicator:** shows the robot's real-time connection state right in the top bar (`● Online` / `● Sleep` / `● Offline`).
+* 🔐 **Sniper Auto-Login & Multi-Language Support:** remembers your access key, signs in automatically without repeated password prompts, and matches your phone's system language (EN / RU / ES / FR).
+
+---
+
+### 📥 Installation
+
+1. Go to the **[Releases](../../releases)** section on the right and download the latest **`zigma-spark-free-app.apk`**.
+2. Install the APK on your Android smartphone (allow installation from unknown sources if prompted).
+3. On first launch, grant local network access (especially important on Xiaomi / MIUI), wait for the robot to be discovered, and enter your web interface access key.
+
+---
+
+### 💡 Good to Know Before First Launch
+
+* **How to read the top bar status indicator:**
+  * 🟢 **`● Online`** — the robot is awake with active live telemetry and controls.
+  * 🟡 **`● Sleep`** — the robot is docked in energy-saving cached mode.
+  * 🔴 **`● Offline`** — Wi-Fi is disconnected or there is no fresh data from the agent.
+* **How to wake up the robot:** while sleeping on the dock, the robot responds to a cleaning start command (the **"Start cleaning"** button). Tap it — within a couple of seconds, the controller will wake up, load fresh telemetry, and the top status will turn green **`● Online`** (after that, you can immediately pause or send the robot back to the dock).
+
+---
+
