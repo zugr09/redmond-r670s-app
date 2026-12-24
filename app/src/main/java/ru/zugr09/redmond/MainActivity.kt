@@ -2,7 +2,7 @@ package ru.zugr09.redmond
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.Context
+import android.content.Contextimport
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Typeface
@@ -20,6 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceResponse
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -276,7 +277,7 @@ class MainActivity : Activity() {
                 topBar.setBackgroundColor(if (darkWebMode) Color.parseColor("#000000") else Color.parseColor("#FFFFFF"))
                 titleText.setTextColor(if (darkWebMode) Color.parseColor("#E8EAED") else Color.parseColor("#111111"))
                 settingsBtn.setTextColor(if (darkWebMode) Color.parseColor("#E8EAED") else Color.parseColor("#111111"))
-                applyNativeStyle()
+                webView.reload()
             }
         }
 
@@ -310,6 +311,30 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     return false
+                }
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): WebResourceResponse? {
+                    val url = request?.url?.toString() ?: return null
+                    if (url.endsWith("/style.css") || url.contains("/style.css?")) {
+                        return try {
+                            val conn = URL(url).openConnection() as HttpURLConnection
+                            conn.connectTimeout = 3000
+                            conn.readTimeout = 3000
+                            val origCss = conn.inputStream.bufferedReader().use { it.readText() }
+                            conn.disconnect()
+                            val combined = origCss + "\n\n" + buildMobileCss()
+                            WebResourceResponse(
+                                "text/css",
+                                "UTF-8",
+                                combined.byteInputStream(Charsets.UTF_8)
+                            )
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    return super.shouldInterceptRequest(view, request)
                 }
 
                 override fun onPageCommitVisible(view: WebView?, url: String?) {
@@ -697,7 +722,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun applyNativeStyle() {
+    private fun buildMobileCss(): String {
         val oledCss = if (darkWebMode) """
             :root {
                 color-scheme: only light !important;
@@ -874,28 +899,16 @@ class MainActivity : Activity() {
             }
         """.trimIndent()
 
-        val quotedCss = org.json.JSONObject.quote(css)
-        val js = """
-            (function(){
-                let meta = document.querySelector('meta[name="color-scheme"]');
-                if (!meta) {
-                    meta = document.createElement('meta');
-                    meta.name = 'color-scheme';
-                    (document.head || document.documentElement).appendChild(meta);
-                }
-                meta.content = 'only light';
-                let styleTag = document.getElementById('zigma-mobile-style');
-                if (!styleTag) {
-                    styleTag = document.createElement('style');
-                    styleTag.id = 'zigma-mobile-style';
-                }
-                styleTag.textContent = $quotedCss;
-                (document.body || document.head || document.documentElement).appendChild(styleTag);
-            })();
-        """.trimIndent()
-        webView.evaluateJavascript(js, null)
+        return css
     }
-  
+
+    private fun applyNativeStyle() {
+        webView.evaluateJavascript(
+            "(function(){ let m=document.querySelector('meta[name=\"color-scheme\"]'); if(!m){m=document.createElement('meta');m.name='color-scheme';(document.head||document.documentElement).appendChild(m);} m.content='only light'; })();",
+            null
+        )
+    }
+ 
     private fun injectAutoLoginAndReadName() {
         applyNativeStyle()
         val savedPass = prefs.getString("saved_pass", "") ?: ""
