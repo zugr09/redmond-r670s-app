@@ -47,7 +47,7 @@ class MainActivity : Activity() {
             "ru" -> when (key) {
                 "local_net" -> "Локальная сеть"
                 "light" -> "Светлая"
-                "searching" -> "Ищем Redmond RV-R670S..."
+                "searching" -> "Ищем Zigma Spark Free..."
                 "scanning_init" -> "Сканируем локальную сеть (порт 8765)"
                 "retry" -> "Повторить поиск"
                 "manual" -> "Ввести адрес или домен"
@@ -239,7 +239,7 @@ class MainActivity : Activity() {
         }
 
         titleText = TextView(this).apply {
-            text = prefs.getString("robot_name", "Redmond RV-R670S")
+            text = prefs.getString("robot_name", "Zigma Spark Free")
             setTextColor(if (darkWebMode) Color.parseColor("#E8EAED") else Color.parseColor("#111111"))
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
@@ -589,7 +589,7 @@ class MainActivity : Activity() {
     }
 
     private fun onRobotFound(ip: String, detectedName: String?) {
-        val finalName = if (!detectedName.isNullOrBlank()) detectedName else prefs.getString("robot_name", "Redmond RV-R670S") ?: "Redmond RV-R670S"
+        val finalName = if (!detectedName.isNullOrBlank()) detectedName else prefs.getString("robot_name", "Zigma Spark Free") ?: "Zigma Spark Free"
         prefs.edit().putString("saved_ip", ip).putString("robot_name", finalName).commit()
 
         titleText.text = finalName
@@ -715,7 +715,7 @@ class MainActivity : Activity() {
                 prefs.edit().putString("saved_ip", rawAddr).putString("saved_pass", newPass).commit()
                 if (rawAddr.isNotEmpty()) {
                     statusText.text = rawAddr.removePrefix("https://").removePrefix("http://")
-                    titleText.text = prefs.getString("robot_name", "Redmond RV-R670S")
+                    titleText.text = prefs.getString("robot_name", "Zigma Spark Free")
                     overlayLayout.visibility = View.GONE
                     webView.loadUrl(buildTargetUrl(rawAddr))
                 }
