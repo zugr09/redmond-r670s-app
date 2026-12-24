@@ -33,16 +33,16 @@ jobs:
             keytool -genkeypair -v -keystore $KEYSTORE -alias redmond -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Redmond, OU=OLED, O=Home, L=Krasnoyarsk, S=Krasnoyarsk, C=RU"
           fi
           APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | sort -V | tail -n 1)
-          $APKSIGNER sign --ks $KEYSTORE --ks-pass pass:123456 --key-pass pass:123456 --out Redmond-RV-R670S-OLED.apk app/build/outputs/apk/release/app-release-unsigned.apk
-      - name: Upload Redmond-RV-R670S-OLED.apk
+          $APKSIGNER sign --ks $KEYSTORE --ks-pass pass:123456 --key-pass pass:123456 --out zigma-spark-free-app.apk app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Upload zigma-spark-free-app.apk
         uses: actions/upload-artifact@v4
         with:
-          name: Redmond-RV-R670S-OLED-APK
-          path: Redmond-RV-R670S-OLED.apk
+          name: Zigma-Spark-Free-App.apk
+          path: zigma-spark-free-app.apk
       - name: Publish Draft APK to Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-test
           name: Тестовая сборка APK (черновик)
-          files: Redmond-RV-R670S-OLED.apk
+          files: zigma-spark-free-app.apk
           draft: true
