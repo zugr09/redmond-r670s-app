@@ -947,8 +947,7 @@ class MainActivity : Activity() {
                 } catch (e) {}
 
                 const updateLinkState = () => {
-                    const blocks = document.querySelectorAll('.page-heading, .robot-summary, .robot-card, .stale-banner, .warning');
-                    const sTxt = Array.from(blocks).map(el => el.innerText || '').join(' ').toLowerCase();
+                    const sTxt = (document.body ? document.body.innerText : '').toLowerCase();
                     if (!navigator.onLine || sTxt.includes('нет свежих данных') || sTxt.includes('no fresh data') || sTxt.includes('offline') || sTxt.includes('не в сети')) {
                         window._zigmaLinkState = 'offline';
                     } else if (sTxt.includes('устаревш') || sTxt.includes('кэш') || sTxt.includes('stale') || sTxt.includes('cached') || sTxt.includes('old')) {
@@ -957,6 +956,7 @@ class MainActivity : Activity() {
                         window._zigmaLinkState = 'online';
                     }
                 };
+
                 updateLinkState();
                 if (!window._netWatcher) {
                     window._netWatcher = setInterval(updateLinkState, 1500);
