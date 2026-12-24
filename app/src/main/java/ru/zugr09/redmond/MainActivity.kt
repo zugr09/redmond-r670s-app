@@ -936,9 +936,9 @@ class MainActivity : Activity() {
                 } catch (e) {}
 
                 const checkLinkState = () => {
-                    const pill = document.querySelector('.status-pill, .agent-status, [data-i18n*="agent"], [data-i18n*="status"]');
-                    const pillTxt = (pill ? pill.innerText : '').toLowerCase();
-                    const txt = (pillTxt + ' ' + (document.body ? document.body.innerText : '')).toLowerCase();
+                    const topbar = document.querySelector('.topbar');
+                    const pillTxt = (topbar ? topbar.textContent : '').toLowerCase();
+                    const txt = (pillTxt + ' ' + (document.body ? document.body.textContent : '')).toLowerCase();
                     if (!txt.trim()) return 'wait';
                     if (
                         txt.includes('нет свежих данных') ||
