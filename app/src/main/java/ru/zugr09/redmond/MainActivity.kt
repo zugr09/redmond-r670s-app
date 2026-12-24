@@ -933,36 +933,20 @@ class MainActivity : Activity() {
                     }
                 } catch (e) {}
 
-                window._zigmaLinkState = 'online';
-                const pollRealLink = () => {
-                    const pingUrl = window.location.origin + '/?ping=' + Date.now();
-                    fetch(pingUrl, { cache: 'no-store' })
-                        .then(r => {
-                            if (!r.ok && r.status !== 401) {
-                                window._zigmaLinkState = 'offline';
-                                return;
-                            }
-                            const warn = document.querySelector('.robot-summary, .stale-banner, .warning');
-                            const wTxt = (warn ? warn.innerText : '').toLowerCase();
-                            if (
-                                wTxt.includes('устаревш') ||
-                                wTxt.includes('кэширован') ||
-                                wTxt.includes('stale') ||
-                                wTxt.includes('cached') ||
-                                wTxt.includes('old')
-                            ) {
-                                window._zigmaLinkState = 'sleep';
-                            } else {
-                                window._zigmaLinkState = 'online';
-                            }
-                        })
-                        .catch(() => {
-                            window._zigmaLinkState = 'offline';
-                        });
+                const updateLinkState = () => {
+                    const summary = document.querySelector('.robot-summary, .robot-card, .stale-banner, .warning');
+                    const sTxt = (summary ? summary.innerText : '').toLowerCase();
+                    if (!navigator.onLine || sTxt.includes('нет свежих данных') || sTxt.includes('no fresh data') || sTxt.includes('offline') || sTxt.includes('не в сети')) {
+                        window._zigmaLinkState = 'offline';
+                    } else if (sTxt.includes('устаревш') || sTxt.includes('кэш') || sTxt.includes('stale') || sTxt.includes('cached') || sTxt.includes('old')) {
+                        window._zigmaLinkState = 'sleep';
+                    } else {
+                        window._zigmaLinkState = 'online';
+                    }
                 };
-                pollRealLink();
+                updateLinkState();
                 if (!window._netWatcher) {
-                    window._netWatcher = setInterval(pollRealLink, 3000);
+                    window._netWatcher = setInterval(updateLinkState, 1500);
                 }
 
                 window._zigmaTick = () => {
