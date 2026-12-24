@@ -2,7 +2,7 @@ package ru.zugr09.redmond
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.Contextimport
+import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Typeface
