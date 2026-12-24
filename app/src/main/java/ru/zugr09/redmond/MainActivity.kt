@@ -347,6 +347,19 @@ class MainActivity : Activity() {
                     applyNativeStyle()
                     injectAutoLoginAndReadName()
                 }
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: android.webkit.WebResourceError?
+                ) {
+                    super.onReceivedError(view, request, error)
+                    if (request?.isForMainFrame == true) {
+                        val baseLabel = statusText.text.toString()
+                            .substringAfter(" · ", statusText.text.toString())
+                        statusText.text = tr("st_offline") + baseLabel
+                        statusText.setTextColor(Color.parseColor("#FF5252"))
+                    }
+                }
 
                 override fun onReceivedHttpAuthRequest(
                     view: WebView?,
@@ -934,8 +947,8 @@ class MainActivity : Activity() {
                 } catch (e) {}
 
                 const updateLinkState = () => {
-                    const summary = document.querySelector('.robot-summary, .robot-card, .stale-banner, .warning');
-                    const sTxt = (summary ? summary.innerText : '').toLowerCase();
+                    const blocks = document.querySelectorAll('.page-heading, .robot-summary, .robot-card, .stale-banner, .warning');
+                    const sTxt = Array.from(blocks).map(el => el.innerText || '').join(' ').toLowerCase();
                     if (!navigator.onLine || sTxt.includes('нет свежих данных') || sTxt.includes('no fresh data') || sTxt.includes('offline') || sTxt.includes('не в сети')) {
                         window._zigmaLinkState = 'offline';
                     } else if (sTxt.includes('устаревш') || sTxt.includes('кэш') || sTxt.includes('stale') || sTxt.includes('cached') || sTxt.includes('old')) {
