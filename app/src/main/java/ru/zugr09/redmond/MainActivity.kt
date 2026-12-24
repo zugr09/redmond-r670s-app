@@ -14,6 +14,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
+import android.webkit.HttpAuthHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -71,6 +72,9 @@ class MainActivity : Activity() {
                 "st_sleep" -> "● Сон · "
                 "st_offline" -> "● Нет связи · "
                 "st_wait" -> "● Подключение · "
+                "proxy_auth_title" -> "Авторизация прокси"
+                "proxy_user" -> "Логин"
+                "proxy_pass" -> "Пароль"
                 else -> key
             }
             "es" -> when (key) {
@@ -102,6 +106,9 @@ class MainActivity : Activity() {
                 "st_sleep" -> "● Reposo · "
                 "st_offline" -> "● Sin conexión · "
                 "st_wait" -> "● Conectando · "
+                "proxy_auth_title" -> "Autenticación proxy"
+                "proxy_user" -> "Usuario"
+                "proxy_pass" -> "Contraseña"
                 else -> key
             }
             "fr" -> when (key) {
@@ -133,6 +140,9 @@ class MainActivity : Activity() {
                 "st_sleep" -> "● Veille · "
                 "st_offline" -> "● Hors ligne · "
                 "st_wait" -> "● Connexion · "
+                "proxy_auth_title" -> "Authentification proxy"
+                "proxy_user" -> "Identifiant"
+                "proxy_pass" -> "Mot de passe"
                 else -> key
             }
             else -> when (key) {
@@ -164,6 +174,9 @@ class MainActivity : Activity() {
                 "st_sleep" -> "● Sleep · "
                 "st_offline" -> "● Offline · "
                 "st_wait" -> "● Connecting · "
+                "proxy_auth_title" -> "Proxy authentication"
+                "proxy_user" -> "Username"
+                "proxy_pass" -> "Password"
                 else -> key
             }
         }
@@ -263,7 +276,7 @@ class MainActivity : Activity() {
                 topBar.setBackgroundColor(if (darkWebMode) Color.parseColor("#000000") else Color.parseColor("#FFFFFF"))
                 titleText.setTextColor(if (darkWebMode) Color.parseColor("#E8EAED") else Color.parseColor("#111111"))
                 settingsBtn.setTextColor(if (darkWebMode) Color.parseColor("#E8EAED") else Color.parseColor("#111111"))
-                applyDarkCss()
+                applyNativeStyle()
             }
         }
 
@@ -271,7 +284,6 @@ class MainActivity : Activity() {
         topBar.addView(themeToggleBtn)
         topBar.addView(settingsBtn)
         root.addView(topBar)
-
         val contentFrame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -302,13 +314,72 @@ class MainActivity : Activity() {
 
                 override fun onPageCommitVisible(view: WebView?, url: String?) {
                     super.onPageCommitVisible(view, url)
-                    applyDarkCss()
+                    applyNativeStyle()
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
-                    applyDarkCss()
+                    applyNativeStyle()
                     injectAutoLoginAndReadName()
+                }
+
+                override fun onReceivedHttpAuthRequest(
+                    view: WebView?,
+                    handler: HttpAuthHandler?,
+                    host: String?,
+                    realm: String?
+                ) {
+                    if (handler == null) return
+                    val savedProxyUser = prefs.getString("proxy_user", "") ?: ""
+                    val savedProxyPass = prefs.getString("proxy_pass", "") ?: ""
+                    if (savedProxyUser.isNotEmpty() && savedProxyPass.isNotEmpty() && handler.useHttpAuthUsernamePassword()) {
+                        handler.proceed(savedProxyUser, savedProxyPass)
+                        return
+                    }
+                    runOnUiThread {
+                        val userInput = EditText(this@MainActivity).apply {
+                            hint = tr("proxy_user")
+                            setText(savedProxyUser)
+                            setTextColor(Color.WHITE)
+                            setHintTextColor(Color.parseColor("#777777"))
+                            setBackgroundColor(Color.parseColor("#181818"))
+                            setPadding(28, 24, 28, 24)
+                        }
+                        val passInput = EditText(this@MainActivity).apply {
+                            hint = tr("proxy_pass")
+                            setText(savedProxyPass)
+                            setTextColor(Color.WHITE)
+                            setHintTextColor(Color.parseColor("#777777"))
+                            setBackgroundColor(Color.parseColor("#181818"))
+                            setPadding(28, 24, 28, 24)
+                            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                            val lp = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            )
+                            lp.topMargin = 16
+                            layoutParams = lp
+                        }
+                        val box = LinearLayout(this@MainActivity).apply {
+                            orientation = LinearLayout.VERTICAL
+                            setBackgroundColor(Color.parseColor("#0A0A0A"))
+                            setPadding(48, 28, 48, 16)
+                            addView(userInput)
+                            addView(passInput)
+                        }
+                        AlertDialog.Builder(this@MainActivity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                            .setTitle(tr("proxy_auth_title"))
+                            .setView(box)
+                            .setPositiveButton(tr("connect")) { _, _ ->
+                                val u = userInput.text.toString().trim()
+                                val p = passInput.text.toString().trim()
+                                prefs.edit().putString("proxy_user", u).putString("proxy_pass", p).commit()
+                                handler.proceed(u, p)
+                            }
+                            .setNegativeButton(tr("cancel")) { _, _ -> handler.cancel() }
+                            .setOnCancelListener { handler.cancel() }
+                            .show()
+                    }
                 }
             }
         }
@@ -626,195 +697,206 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun applyDarkCss() {
-        val isDark = if (darkWebMode) "1" else "0"
+    private fun applyNativeStyle() {
+        val darkCss = if (darkWebMode) """
+            :root { color-scheme: light !important; }
+            html, body {
+                background-color: #000000 !important;
+            }
+            body > *:not(script):not(style):not(footer):not(.bottom-nav):not(.mobile-nav) {
+                background-color: #ffffff !important;
+                filter: invert(1) hue-rotate(180deg) !important;
+            }
+            footer, .bottom-nav, .mobile-nav, nav[aria-label*="Bottom"], body > nav:last-of-type {
+                background-color: #ffffff !important;
+                filter: invert(1) hue-rotate(180deg) !important;
+            }
+            img, canvas, svg {
+                filter: invert(1) hue-rotate(180deg) !important;
+            }
+        """.trimIndent() else """
+            :root { color-scheme: light !important; }
+            html, body {
+                background-color: #ffffff !important;
+            }
+        """.trimIndent()
+
+        val css = """
+            $darkCss
+
+            html {
+                max-width: 100vw !important;
+                overflow-x: clip !important;
+            }
+            body {
+                max-width: 100vw !important;
+                margin: 0 !important;
+            }
+            main {
+                padding-bottom: 120px !important;
+            }
+
+            /* Сетка 2x2 для карточек показателей */
+            .stats-grid, div:has(> .stat) {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+            }
+            .stat {
+                min-width: 0 !important;
+                overflow-wrap: break-word !important;
+            }
+
+            /* Вертикальный столбик на главной вкладке */
+            .control-layout {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 12px !important;
+            }
+
+            /* Растворяем правую колонку, чтобы управлять порядком карточек */
+            .control-layout > .right-column,
+            .control-layout > aside.right-column {
+                display: contents !important;
+            }
+
+            /* 1. Управление роботом */
+            .control-layout .robot-card {
+                order: 1 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            /* 2. Карта */
+            .control-layout > .map-panel {
+                order: 2 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            /* 3. Следующая уборка и заметки */
+            .control-layout > .right-column > *:not(.robot-card),
+            .control-layout > aside.right-column > *:not(.robot-card) {
+                order: 3 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            /* Нижние 6 вкладок: жёстко фиксируем внизу экрана сеткой 3x2 */
+            footer, .bottom-nav, .mobile-nav, body > nav:last-of-type {
+                position: fixed !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100% !important;
+                z-index: 9999 !important;
+                box-sizing: border-box !important;
+                padding: 6px 6px 8px 6px !important;
+                border-top: 1px solid rgba(128, 128, 128, 0.25) !important;
+            }
+            footer nav, footer > div, .bottom-nav, .mobile-nav, body > nav:last-of-type {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 4px !important;
+                width: 100% !important;
+            }
+            footer a, footer button, .bottom-nav a, .bottom-nav button, .mobile-nav a, .mobile-nav button, body > nav:last-of-type a, body > nav:last-of-type button {
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: center !important;
+                text-align: center !important;
+                white-space: normal !important;
+                word-break: break-word !important;
+                line-height: 1.15 !important;
+                font-size: 10.5px !important;
+                padding: 5px 3px !important;
+                min-height: 36px !important;
+                min-width: 0 !important;
+                pointer-events: auto !important;
+                cursor: pointer !important;
+            }
+
+            /* Адаптация длинных русских заголовков в шапке */
+            @media (max-width: 520px) {
+                main h1 {
+                    font-size: 22px !important;
+                    line-height: 1.2 !important;
+                    word-break: break-word !important;
+                }
+                div:has(> h1) {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    align-items: flex-start !important;
+                    gap: 6px !important;
+                }
+                header {
+                    flex-wrap: wrap !important;
+                    gap: 4px !important;
+                }
+                header a, header button, header span {
+                    white-space: normal !important;
+                    line-height: 1.2 !important;
+                    font-size: 10px !important;
+                    padding: 3px 6px !important;
+                }
+            }
+        """.trimIndent().replace("\n", " ").replace("'", "\\'")
+
         val js = """
             (function(){
-                const isDark = '$isDark' === '1';
-                window._zigmaDark = isDark;
-                const html = document.documentElement;
-                const body = document.body;
-                if (html) {
-                    html.style.setProperty('max-width', '100vw', 'important');
-                    html.style.setProperty('overflow-x', 'clip', 'important');
-                    html.style.removeProperty('filter');
-                    html.style.setProperty('background-color', isDark ? '#000000' : '#ffffff', 'important');
+                if (!document.querySelector('meta[name="color-scheme"]')) {
+                    const meta = document.createElement('meta');
+                    meta.name = 'color-scheme';
+                    meta.content = 'light';
+                    (document.head || document.documentElement).appendChild(meta);
                 }
-                if (body) {
-                    body.style.setProperty('max-width', '100vw', 'important');
-                    body.style.removeProperty('overflow-x');
-                    body.style.setProperty('margin', '0', 'important');
-                    body.style.removeProperty('filter');
-                    body.style.setProperty('background-color', isDark ? '#000000' : '#ffffff', 'important');
+                let styleTag = document.getElementById('zigma-mobile-style');
+                if (!styleTag) {
+                    styleTag = document.createElement('style');
+                    styleTag.id = 'zigma-mobile-style';
+                    (document.head || document.documentElement).appendChild(styleTag);
                 }
-                Array.from(document.body ? document.body.children : []).forEach(box => {
-                    if (box.matches('script, style')) return;
-                    if (isDark) {
-                        box.style.setProperty('background-color', '#ffffff', 'important');
-                        box.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
-                    } else {
-                        box.style.removeProperty('background-color');
-                        box.style.removeProperty('filter');
-                    }
-                });
-                document.querySelectorAll('img, canvas, svg').forEach(media => {
-                    if (isDark) {
-                        media.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
-                    } else {
-                        media.style.removeProperty('filter');
-                    }
-                });
-
-                const applyMobileLayout = () => {
-                    const isNarrow = window.innerWidth < 520;
-                    const h1 = document.querySelector('main h1');
-                    if (h1) {
-                        if (isNarrow) h1.style.setProperty('font-size', '22px', 'important');
-                        else h1.style.removeProperty('font-size');
-                        let box = h1.parentElement;
-                        for (let i = 0; i < 4 && box; i++) {
-                            if (box.tagName === 'MAIN' || box.classList.contains('control-layout')) break;
-                            box.style.setProperty('display', 'flex', 'important');
-                            box.style.setProperty('flex-direction', 'column', 'important');
-                            box.style.setProperty('align-items', 'flex-start', 'important');
-                            box.style.setProperty('gap', '6px', 'important');
-                            box.style.setProperty('width', '100%', 'important');
-                            box = box.parentElement;
-                        }
-                    }
-                    document.querySelectorAll('div, header, section').forEach(row => {
-                        const txt = (row.innerText || '');
-                        if ((txt.includes('Мой дом') || txt.includes('My home') || txt.includes('Mi casa') || txt.includes('Ma maison')) && txt.length < 90 && row.children.length >= 2) {
-                            row.style.setProperty('display', 'flex', 'important');
-                            row.style.setProperty('flex-wrap', 'nowrap', 'important');
-                            row.style.setProperty('align-items', 'center', 'important');
-                            row.style.setProperty('justify-content', 'space-between', 'important');
-                            row.style.setProperty('gap', '4px', 'important');
-                            row.querySelectorAll('*').forEach(c => {
-                                c.style.setProperty('white-space', 'nowrap', 'important');
-                                if (isNarrow) c.style.setProperty('font-size', '9.5px', 'important');
-                            });
-                        }
-                    });
-                    document.querySelectorAll('nav a, nav button, footer a, footer button').forEach(tab => {
-                        if (isNarrow) {
-                            tab.style.setProperty('font-size', '10px', 'important');
-                            tab.style.setProperty('padding', '4px 1px', 'important');
-                        } else {
-                            tab.style.removeProperty('font-size');
-                            tab.style.removeProperty('padding');
-                        }
-                    });
-                    
-                    const firstStat = document.querySelector('.stat');
-                    if (firstStat && firstStat.parentElement) {
-                        const statsGrid = firstStat.parentElement;
-                        statsGrid.style.setProperty('display', 'grid', 'important');
-                        statsGrid.style.setProperty('grid-template-columns', 'repeat(2, minmax(0, 1fr))', 'important');
-                        statsGrid.style.setProperty('gap', '8px', 'important');
-                    }
-
-                    const layout = document.querySelector('.control-layout');
-                    if (layout) {
-                        layout.style.setProperty('display', 'flex', 'important');
-                        layout.style.setProperty('flex-direction', 'column', 'important');
-                        layout.style.setProperty('gap', '12px', 'important');
-
-                        const rightCol = layout.querySelector('aside.right-column, .right-column');
-                        if (rightCol) {
-                            rightCol.style.setProperty('display', 'contents', 'important');
-                        }
-
-                        const robotCard = layout.querySelector('.robot-card');
-                        if (robotCard) {
-                            robotCard.style.setProperty('order', '1', 'important');
-                            robotCard.style.setProperty('width', '100%', 'important');
-                            robotCard.style.setProperty('max-width', '100%', 'important');
-                            robotCard.style.setProperty('box-sizing', 'border-box', 'important');
-                        }
-
-                        const mapPanel = layout.querySelector('.map-panel');
-                        if (mapPanel) {
-                            mapPanel.style.setProperty('order', '2', 'important');
-                            mapPanel.style.setProperty('width', '100%', 'important');
-                            mapPanel.style.setProperty('max-width', '100%', 'important');
-                            mapPanel.style.setProperty('box-sizing', 'border-box', 'important');
-                        }
-
-                        const nextRoutine = layout.querySelector('.next-routine');
-                        if (nextRoutine) {
-                            nextRoutine.style.setProperty('order', '3', 'important');
-                            nextRoutine.style.setProperty('width', '100%', 'important');
-                            nextRoutine.style.setProperty('max-width', '100%', 'important');
-                            nextRoutine.style.setProperty('box-sizing', 'border-box', 'important');
-                        }
-
-                        const localNote = layout.querySelector('.local-note');
-                        if (localNote) {
-                            localNote.style.setProperty('order', '4', 'important');
-                            localNote.style.setProperty('width', '100%', 'important');
-                            localNote.style.setProperty('box-sizing', 'border-box', 'important');
-                        }
-                    }
-                };
-
-                window._applyMobileLayout = applyMobileLayout;
-                applyMobileLayout();
+                styleTag.textContent = '$css';
             })();
         """.trimIndent()
         webView.evaluateJavascript(js, null)
     }
 
     private fun injectAutoLoginAndReadName() {
+        applyNativeStyle()
         val savedPass = prefs.getString("saved_pass", "") ?: ""
         val escapedPass = savedPass.replace("\\", "\\\\").replace("'", "\\'")
-        val isDark = if (darkWebMode) "1" else "0"
+        val sysLang = Locale.getDefault().language.lowercase()
+        val targetLang = if (sysLang in listOf("ru", "en", "es", "fr")) sysLang else "en"
+
         val js = """
             (function(){
                 const pass = '$escapedPass';
-                window._zigmaDark = '$isDark' === '1';
+                const targetLang = '$targetLang';
 
-                const syncThemeAndLayout = () => {
-                    const html = document.documentElement;
-                    const body = document.body;
-                    if (html) {
-                        html.style.setProperty('max-width', '100vw', 'important');
-                        html.style.setProperty('overflow-x', 'clip', 'important');
-                        html.style.removeProperty('filter');
-                        html.style.setProperty('background-color', window._zigmaDark ? '#000000' : '#ffffff', 'important');
-                    }
-                    if (body) {
-                        body.style.setProperty('max-width', '100vw', 'important');
-                        body.style.removeProperty('overflow-x');
-                        body.style.setProperty('margin', '0', 'important');
-                        body.style.removeProperty('filter');
-                        body.style.setProperty('background-color', window._zigmaDark ? '#000000' : '#ffffff', 'important');
-                    }
-                    Array.from(document.body ? document.body.children : []).forEach(box => {
-                        if (box.matches('script, style')) return;
-                        if (window._zigmaDark) {
-                            box.style.setProperty('background-color', '#ffffff', 'important');
-                            box.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
-                        } else {
-                            box.style.removeProperty('background-color');
-                            box.style.removeProperty('filter');
+                try {
+                    if (!window._zigmaLangApplied) {
+                        window._zigmaLangApplied = true;
+                        const savedWebLang = localStorage.getItem('zigma_lang') || localStorage.getItem('lang') || localStorage.getItem('locale');
+                        if (!savedWebLang) {
+                            const langSelect = document.querySelector('select[id*="lang"], select[name*="lang"], header select');
+                            if (langSelect && langSelect.value !== targetLang) {
+                                langSelect.value = targetLang;
+                                langSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                            } else {
+                                const langBtn = Array.from(document.querySelectorAll('header button, header a')).find(el => {
+                                    const t = (el.innerText || '').trim().toLowerCase();
+                                    return t === targetLang || (targetLang === 'ru' && t === 'рус');
+                                });
+                                if (langBtn) langBtn.click();
+                            }
                         }
-                    });
-                    document.querySelectorAll('img, canvas, svg').forEach(media => {
-                        if (window._zigmaDark) {
-                            media.style.setProperty('filter', 'invert(1) hue-rotate(180deg)', 'important');
-                        } else {
-                            media.style.removeProperty('filter');
-                        }
-                    });
-                    const mainEl = document.querySelector('main');
-                    if (mainEl) {
-                        mainEl.style.setProperty('padding-bottom', '116px', 'important');
                     }
-                    if (typeof window._applyMobileLayout === 'function') {
-                        window._applyMobileLayout();
-                    }
-                };
+                } catch (e) {}
 
                 const checkLinkState = () => {
                     const txt = (document.body ? document.body.innerText : '').toLowerCase();
@@ -852,7 +934,10 @@ class MainActivity : Activity() {
                     return 'wait';
                 };
 
-                const tryAutoLogin = () => {
+                window._zigmaTick = () => {
+                    if (!document.getElementById('zigma-mobile-style')) {
+                        window._needStyleReinject = true;
+                    }
                     const dialog = document.getElementById('access-dialog');
                     const pwdInput = document.getElementById('access-key') || document.querySelector('input[type="password"]');
                     const form = document.getElementById('access-form');
@@ -871,13 +956,12 @@ class MainActivity : Activity() {
                             }, 150);
                         }
                     }
-                    syncThemeAndLayout();
                     window._zigmaLinkState = checkLinkState();
                 };
 
-                tryAutoLogin();
+                window._zigmaTick();
                 if (!window._accessWatcher) {
-                    window._accessWatcher = setInterval(tryAutoLogin, 500);
+                    window._accessWatcher = setInterval(window._zigmaTick, 1000);
                 }
                 return document.title || '';
             })();
@@ -891,37 +975,49 @@ class MainActivity : Activity() {
             }
         }
 
-        if (statusPoller == null) {
-            statusPoller = object : Runnable {
-                override fun run() {
-                    webView.evaluateJavascript("window._zigmaLinkState || 'wait'") { raw ->
-                        val state = raw?.trim('"') ?: "wait"
-                        val baseLabel = statusText.text.toString()
-                            .substringAfter(" · ", statusText.text.toString())
-                        when (state) {
-                            "online" -> {
-                                statusText.text = tr("st_online") + baseLabel
-                                statusText.setTextColor(Color.parseColor("#4CAF50"))
-                            }
-                            "sleep" -> {
-                                statusText.text = tr("st_sleep") + baseLabel
-                                statusText.setTextColor(Color.parseColor("#FFB300"))
-                            }
-                            "offline" -> {
-                                statusText.text = tr("st_offline") + baseLabel
-                                statusText.setTextColor(Color.parseColor("#FF5252"))
-                            }
-                            else -> {
-                                statusText.text = tr("st_wait") + baseLabel
-                                statusText.setTextColor(Color.parseColor("#9AA0A6"))
-                            }
+        startStatusPoller()
+    }
+    private fun startStatusPoller() {
+        if (statusPoller != null) return
+        statusPoller = object : Runnable {
+            override fun run() {
+                webView.evaluateJavascript("window._needStyleReinject ? 'reinject' : (window._zigmaLinkState || 'wait')") { raw ->
+                    val state = raw?.trim('"') ?: "wait"
+                    if (state == "reinject") {
+                        webView.evaluateJavascript("window._needStyleReinject = false;", null)
+                        applyNativeStyle()
+                        return@evaluateJavascript
+                    }
+                    val baseLabel = statusText.text.toString()
+                        .substringAfter(" · ", statusText.text.toString())
+                    when (state) {
+                        "online" -> {
+                            statusText.text = tr("st_online") + baseLabel
+                            statusText.setTextColor(Color.parseColor("#4CAF50"))
+                        }
+                        "sleep" -> {
+                            statusText.text = tr("st_sleep") + baseLabel
+                            statusText.setTextColor(Color.parseColor("#FFB300"))
+                        }
+                        "offline" -> {
+                            statusText.text = tr("st_offline") + baseLabel
+                            statusText.setTextColor(Color.parseColor("#FF5252"))
+                        }
+                        else -> {
+                            statusText.text = tr("st_wait") + baseLabel
+                            statusText.setTextColor(Color.parseColor("#9AA0A6"))
                         }
                     }
-                    statusHandler.postDelayed(this, 1000)
                 }
+                statusHandler.postDelayed(this, 1000)
             }
-            statusHandler.postDelayed(statusPoller!!, 1000)
         }
+        statusHandler.postDelayed(statusPoller!!, 1000)
+    }
+
+    private fun stopStatusPoller() {
+        statusPoller?.let { statusHandler.removeCallbacks(it) }
+        statusPoller = null
     }
 
     private fun detectLocalSubnet(): String? {
@@ -985,8 +1081,26 @@ class MainActivity : Activity() {
         if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+        webView.evaluateJavascript(
+            "if (!window._accessWatcher && window._zigmaTick) { window._accessWatcher = setInterval(window._zigmaTick, 1000); }",
+            null
+        )
+        if (prefs.getString("saved_ip", null) != null) {
+            startStatusPoller()
+        }
+    }
+
     override fun onPause() {
         super.onPause()
+        stopStatusPoller()
+        webView.evaluateJavascript(
+            "if (window._accessWatcher) { clearInterval(window._accessWatcher); window._accessWatcher = null; }",
+            null
+        )
+        webView.onPause()
         CookieManager.getInstance().flush()
     }
 }
