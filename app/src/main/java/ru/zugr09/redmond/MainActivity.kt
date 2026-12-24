@@ -924,8 +924,6 @@ class MainActivity : Activity() {
             (function(){
                 const pass = '$escapedPass';
                 const targetLang = '$targetLang';
-
-                // Автовыбор языка по ключу zigma-language из i18n.js
                 try {
                     const currentLang = localStorage.getItem('zigma-language');
                     if (!currentLang && targetLang !== 'en') {
