@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Color
+import android.net.Uri
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
@@ -18,10 +19,10 @@ import android.webkit.CookieManager
 import android.webkit.HttpAuthHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceResponse
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -442,7 +443,6 @@ class MainActivity : Activity() {
         }
 
         contentFrame.addView(webView)
-
         overlayLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -1126,11 +1126,9 @@ class MainActivity : Activity() {
         super.onResume()
         webView.onResume()
         webView.resumeTimers()
-        webView.evaluateJavascript(
-            "if (!window._accessWatcher && window._zigmaTick) { window._accessWatcher = setInterval(window._zigmaTick, 1000); }" +
-            "if (!window._netWatcher && window._zigmaNetTick) { window._zigmaNetTick(); window._netWatcher = setInterval(window._zigmaNetTick, 1500); }",
-            null
-        )
+        val resumeJs = "if (!window._accessWatcher && window._zigmaTick) { window._accessWatcher = setInterval(window._zigmaTick, 1000); } " +
+            "if (!window._netWatcher && window._zigmaNetTick) { window._zigmaNetTick(); window._netWatcher = setInterval(window._zigmaNetTick, 1500); }"
+        webView.evaluateJavascript(resumeJs, null)
         if (prefs.getString("saved_ip", null) != null) {
             startStatusPoller()
         }
@@ -1139,11 +1137,9 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         stopStatusPoller()
-        webView.evaluateJavascript(
-            "if (window._accessWatcher) { clearInterval(window._accessWatcher); window._accessWatcher = null; }" +
-            "if (window._netWatcher) { clearInterval(window._netWatcher); window._netWatcher = null; }",
-            null
-        )
+        val pauseJs = "if (window._accessWatcher) { clearInterval(window._accessWatcher); window._accessWatcher = null; } " +
+            "if (window._netWatcher) { clearInterval(window._netWatcher); window._netWatcher = null; }"
+        webView.evaluateJavascript(pauseJs, null)
         webView.pauseTimers()
         webView.onPause()
         CookieManager.getInstance().flush()
