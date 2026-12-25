@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Color
-import android.net.Uri
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
@@ -19,10 +18,10 @@ import android.webkit.CookieManager
 import android.webkit.HttpAuthHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.webkit.WebResourceResponse
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -185,6 +184,7 @@ class MainActivity : Activity() {
         }
         return if (args.isNotEmpty()) String.format(raw, *args) else raw
     }
+
     private lateinit var prefs: SharedPreferences
     private lateinit var webView: WebView
     private lateinit var overlayLayout: LinearLayout
@@ -272,7 +272,7 @@ class MainActivity : Activity() {
             setBackgroundColor(if (darkWebMode) Color.parseColor("#121212") else Color.parseColor("#F1F3F4"))
             setOnClickListener {
                 darkWebMode = !darkWebMode
-                prefs.edit().putBoolean("dark_web_mode", darkWebMode).commit()
+                prefs.edit().putBoolean("dark_web_mode", darkWebMode).apply()
                 text = if (darkWebMode) "OLED" else tr("light")
                 setTextColor(if (darkWebMode) Color.parseColor("#4CAF50") else Color.parseColor("#5F6368"))
                 setBackgroundColor(if (darkWebMode) Color.parseColor("#121212") else Color.parseColor("#F1F3F4"))
@@ -287,6 +287,7 @@ class MainActivity : Activity() {
         topBar.addView(themeToggleBtn)
         topBar.addView(settingsBtn)
         root.addView(topBar)
+
         val contentFrame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -364,6 +365,7 @@ class MainActivity : Activity() {
                     applyNativeStyle()
                     injectAutoLoginAndReadName()
                 }
+
                 override fun onReceivedError(
                     view: WebView?,
                     request: WebResourceRequest?,
@@ -428,7 +430,7 @@ class MainActivity : Activity() {
                             .setPositiveButton(tr("connect")) { _, _ ->
                                 val u = userInput.text.toString().trim()
                                 val p = passInput.text.toString().trim()
-                                prefs.edit().putString("proxy_user", u).putString("proxy_pass", p).commit()
+                                prefs.edit().putString("proxy_user", u).putString("proxy_pass", p).apply()
                                 handler.proceed(u, p)
                             }
                             .setNegativeButton(tr("cancel")) { _, _ -> handler.cancel() }
@@ -440,6 +442,7 @@ class MainActivity : Activity() {
         }
 
         contentFrame.addView(webView)
+
         overlayLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -516,6 +519,7 @@ class MainActivity : Activity() {
 
         startDiscovery()
     }
+
     private fun startDiscovery() {
         if (!isScanning.compareAndSet(false, true)) return
 
@@ -568,7 +572,7 @@ class MainActivity : Activity() {
                         if (found.get()) return@execute
                         if (checkPortOpen(host, 8765, 450)) {
                             if (found.compareAndSet(false, true)) {
-                                prefs.edit().putString("saved_ip", host).commit()
+                                prefs.edit().putString("saved_ip", host).apply()
                                 val name = fetchRobotName(host)
                                 runOnUiThread {
                                     isScanning.set(false)
@@ -607,7 +611,7 @@ class MainActivity : Activity() {
 
     private fun onRobotFound(ip: String, detectedName: String?) {
         val finalName = if (!detectedName.isNullOrBlank()) detectedName else prefs.getString("robot_name", "Zigma Spark Free") ?: "Zigma Spark Free"
-        prefs.edit().putString("saved_ip", ip).putString("robot_name", finalName).commit()
+        prefs.edit().putString("saved_ip", ip).putString("robot_name", finalName).apply()
 
         titleText.text = finalName
         statusText.text = "$ip:8765"
@@ -645,7 +649,7 @@ class MainActivity : Activity() {
             .setView(container)
             .setPositiveButton(tr("connect")) { _, _ ->
                 val pwd = passInput.text.toString().trim()
-                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).commit()
+                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).apply()
                 webView.loadUrl("http://$ip:8765/")
             }
             .setNegativeButton(tr("later"), null)
@@ -710,8 +714,8 @@ class MainActivity : Activity() {
             layoutParams = lp
             setOnClickListener {
                 val pwd = passInput.text.toString().trim()
-                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).commit()
-                prefs.edit().remove("saved_ip").commit()
+                if (pwd.isNotEmpty()) prefs.edit().putString("saved_pass", pwd).apply()
+                prefs.edit().remove("saved_ip").apply()
                 dialog?.dismiss()
                 startDiscovery()
             }
@@ -729,7 +733,7 @@ class MainActivity : Activity() {
             .setPositiveButton(tr("save")) { _, _ ->
                 val rawAddr = ipInput.text.toString().trim().trimEnd('/')
                 val newPass = passInput.text.toString().trim()
-                prefs.edit().putString("saved_ip", rawAddr).putString("saved_pass", newPass).commit()
+                prefs.edit().putString("saved_ip", rawAddr).putString("saved_pass", newPass).apply()
                 if (rawAddr.isNotEmpty()) {
                     statusText.text = rawAddr.removePrefix("https://").removePrefix("http://")
                     titleText.text = prefs.getString("robot_name", "Zigma Spark Free")
@@ -938,11 +942,11 @@ class MainActivity : Activity() {
 
     private fun applyNativeStyle() {
         webView.evaluateJavascript(
-            "(function(){ let m=document.querySelector('meta[name=\"color-scheme\"]'); if(!m){m=document.createElement('meta');m.name='color-scheme';(document.head||document.documentElement).appendChild(m);} m.content='only light'; })();",
+            "(function(){ let m=document.querySelector('meta[name="color-scheme"]'); if(!m){m=document.createElement('meta');m.name='color-scheme';(document.head||document.documentElement).appendChild(m);} m.content='only light'; })();",
             null
         )
     }
- 
+
     private fun injectAutoLoginAndReadName() {
         applyNativeStyle()
         val savedPass = prefs.getString("saved_pass", "") ?: ""
@@ -963,7 +967,7 @@ class MainActivity : Activity() {
                     }
                 } catch (e) {}
 
-                const updateLinkState = () => {
+                window._zigmaNetTick = () => {
                     const sTxt = (document.body ? document.body.innerText : '').toLowerCase();
                     if (!navigator.onLine || sTxt.includes('нет свежих данных') || sTxt.includes('no fresh data') || sTxt.includes('offline') || sTxt.includes('не в сети')) {
                         window._zigmaLinkState = 'offline';
@@ -974,9 +978,9 @@ class MainActivity : Activity() {
                     }
                 };
 
-                updateLinkState();
+                window._zigmaNetTick();
                 if (!window._netWatcher) {
-                    window._netWatcher = setInterval(updateLinkState, 1500);
+                    window._netWatcher = setInterval(window._zigmaNetTick, 1500);
                 }
 
                 window._zigmaTick = () => {
@@ -1012,7 +1016,7 @@ class MainActivity : Activity() {
             val clean = rawTitle?.trim('"')?.trim() ?: ""
             if (clean.isNotEmpty() && clean != "null" && !clean.contains("10.") && !clean.contains("192.")) {
                 titleText.text = clean
-                prefs.edit().putString("robot_name", clean).commit()
+                prefs.edit().putString("robot_name", clean).apply()
             }
         }
 
@@ -1121,8 +1125,10 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        webView.resumeTimers()
         webView.evaluateJavascript(
-            "if (!window._accessWatcher && window._zigmaTick) { window._accessWatcher = setInterval(window._zigmaTick, 1000); }",
+            "if (!window._accessWatcher && window._zigmaTick) { window._accessWatcher = setInterval(window._zigmaTick, 1000); }" +
+            "if (!window._netWatcher && window._zigmaNetTick) { window._zigmaNetTick(); window._netWatcher = setInterval(window._zigmaNetTick, 1500); }",
             null
         )
         if (prefs.getString("saved_ip", null) != null) {
@@ -1134,9 +1140,11 @@ class MainActivity : Activity() {
         super.onPause()
         stopStatusPoller()
         webView.evaluateJavascript(
-            "if (window._accessWatcher) { clearInterval(window._accessWatcher); window._accessWatcher = null; }",
+            "if (window._accessWatcher) { clearInterval(window._accessWatcher); window._accessWatcher = null; }" +
+            "if (window._netWatcher) { clearInterval(window._netWatcher); window._netWatcher = null; }",
             null
         )
+        webView.pauseTimers()
         webView.onPause()
         CookieManager.getInstance().flush()
     }
