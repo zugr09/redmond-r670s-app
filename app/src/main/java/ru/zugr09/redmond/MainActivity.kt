@@ -309,24 +309,7 @@ class MainActivity : Activity() {
             settings.cacheMode = WebSettings.LOAD_DEFAULT
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-            settings.setSupportMultipleWindows(true)
-            webChromeClient = object : WebChromeClient() {
-                override fun onCreateWindow(
-                    view: WebView?,
-                    isDialog: Boolean,
-                    isUserGesture: Boolean,
-                    resultMsg: android.os.Message?
-                ): Boolean {
-                    val result = view?.hitTestResult
-                    val data = result?.extra
-                    if (!data.isNullOrBlank()) {
-                        try {
-                            this@MainActivity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(data)))
-                        } catch (_: Exception) {}
-                    }
-                    return false
-                }
-            }
+            webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val targetUri = request?.url ?: return false
