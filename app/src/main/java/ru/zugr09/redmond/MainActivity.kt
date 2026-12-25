@@ -3,8 +3,10 @@ package ru.zugr09.redmond
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Color
+import android.net.Uri
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
@@ -307,11 +309,39 @@ class MainActivity : Activity() {
             settings.cacheMode = WebSettings.LOAD_DEFAULT
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-            webChromeClient = WebChromeClient()
-            webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+            settings.setSupportMultipleWindows(true)
+            webChromeClient = object : WebChromeClient() {
+                override fun onCreateWindow(
+                    view: WebView?,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: android.os.Message?
+                ): Boolean {
+                    val result = view?.hitTestResult
+                    val data = result?.extra
+                    if (!data.isNullOrBlank()) {
+                        try {
+                            this@MainActivity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(data)))
+                        } catch (_: Exception) {}
+                    }
                     return false
                 }
+            }
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val targetUri = request?.url ?: return false
+                    val currentHost = view?.url?.let { Uri.parse(it).host }
+                    val targetHost = targetUri.host
+
+                    if (!targetHost.isNullOrBlank() && targetHost != currentHost) {
+                        try {
+                            this@MainActivity.startActivity(Intent(Intent.ACTION_VIEW, targetUri))
+                        } catch (_: Exception) {}
+                        return true
+                    }
+                    return false
+                }
+
                 override fun shouldInterceptRequest(
                     view: WebView?,
                     request: WebResourceRequest?
