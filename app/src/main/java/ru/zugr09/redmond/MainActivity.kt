@@ -443,6 +443,7 @@ class MainActivity : Activity() {
         }
 
         contentFrame.addView(webView)
+
         overlayLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -941,10 +942,8 @@ class MainActivity : Activity() {
     }
 
     private fun applyNativeStyle() {
-        webView.evaluateJavascript(
-            "(function(){ let m=document.querySelector('meta[name="color-scheme"]'); if(!m){m=document.createElement('meta');m.name='color-scheme';(document.head||document.documentElement).appendChild(m);} m.content='only light'; })();",
-            null
-        )
+        val script = "(function(){ var m=document.querySelector('meta[name=color-scheme]'); if(!m){m=document.createElement('meta');m.name='color-scheme';(document.head||document.documentElement).appendChild(m);} m.content='only light'; })();"
+        webView.evaluateJavascript(script, null)
     }
 
     private fun injectAutoLoginAndReadName() {
@@ -1126,9 +1125,11 @@ class MainActivity : Activity() {
         super.onResume()
         webView.onResume()
         webView.resumeTimers()
-        val resumeJs = "if (!window._accessWatcher && window._zigmaTick) { window._accessWatcher = setInterval(window._zigmaTick, 1000); } " +
-            "if (!window._netWatcher && window._zigmaNetTick) { window._zigmaNetTick(); window._netWatcher = setInterval(window._zigmaNetTick, 1500); }"
-        webView.evaluateJavascript(resumeJs, null)
+        webView.evaluateJavascript(
+            "if (!window._accessWatcher && window._zigmaTick) { window._accessWatcher = setInterval(window._zigmaTick, 1000); }" +
+            "if (!window._netWatcher && window._zigmaNetTick) { window._zigmaNetTick(); window._netWatcher = setInterval(window._zigmaNetTick, 1500); }",
+            null
+        )
         if (prefs.getString("saved_ip", null) != null) {
             startStatusPoller()
         }
@@ -1137,9 +1138,11 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         stopStatusPoller()
-        val pauseJs = "if (window._accessWatcher) { clearInterval(window._accessWatcher); window._accessWatcher = null; } " +
-            "if (window._netWatcher) { clearInterval(window._netWatcher); window._netWatcher = null; }"
-        webView.evaluateJavascript(pauseJs, null)
+        webView.evaluateJavascript(
+            "if (window._accessWatcher) { clearInterval(window._accessWatcher); window._accessWatcher = null; }" +
+            "if (window._netWatcher) { clearInterval(window._netWatcher); window._netWatcher = null; }",
+            null
+        )
         webView.pauseTimers()
         webView.onPause()
         CookieManager.getInstance().flush()
