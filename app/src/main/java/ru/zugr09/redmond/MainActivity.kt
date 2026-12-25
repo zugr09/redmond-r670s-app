@@ -313,10 +313,13 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val targetUri = request?.url ?: return false
-                    val currentHost = view?.url?.let { Uri.parse(it).host }
-                    val targetHost = targetUri.host
+                    val scheme = targetUri.scheme?.lowercase() ?: return false
+                    if (scheme != "http" && scheme != "https") return false
 
-                    if (!targetHost.isNullOrBlank() && targetHost != currentHost) {
+                    val targetHost = targetUri.host?.lowercase() ?: return false
+                    val savedAddr = (prefs.getString("saved_ip", "") ?: "").lowercase()
+
+                    if (savedAddr.isNotEmpty() && !savedAddr.contains(targetHost)) {
                         try {
                             this@MainActivity.startActivity(Intent(Intent.ACTION_VIEW, targetUri))
                         } catch (_: Exception) {}
